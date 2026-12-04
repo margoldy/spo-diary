@@ -1,0 +1,9 @@
+:root {
+  --bg: #181a1a;
+  --card: #222626;
+  --accent: #52e5dc;
+  --text: #e9f2f1;
+  --muted: #9eb3b0;
+  --danger: #ff6b6b;
+  --border: rgba(82, 229, 220, 0.55);
+}

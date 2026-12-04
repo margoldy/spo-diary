@@ -1,0 +1,59 @@
+header {
+  background: var(--accent);
+  color: #10201f;
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.nav {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 0 auto;
+}
+
+.nav a {
+  text-decoration: none;
+}
+
+.nav button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #10201f;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.nav button.active {
+  border-color: #10201f;
+  background: rgba(16, 32, 31, 0.08);
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #10201f;
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
