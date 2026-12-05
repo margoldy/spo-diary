@@ -1,5 +1,6 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import logo from "../../public/logo.jpg";
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -15,6 +16,15 @@ export default function Layout() {
   return (
     <>
       <header>
+        {/* Блок логотипа */}
+        <Link to="/catalog" className="brand-link">
+          <div className="logo-link">
+            <img src={logo} alt="Logo" className="logo-img" />
+          </div>
+          <span className="brand-title">SHIBA<br />DIARY</span>
+        </Link>
+
+        {/* Навигация */}
         <div className="nav">
           <NavLink to="/catalog" className={({ isActive }) => isActive ? "active" : ""}>
             <button>Каталог</button>
@@ -26,9 +36,10 @@ export default function Layout() {
             <button>Рекомендации</button>
           </NavLink>
         </div>
+
+        {/* Профиль */}
         <div className="user-chip">
           <span>{user ? user.name || user.email : "Гость"}</span>
-          <div className="avatar">{initial}</div>
           {user && (
             <button className="btn dark small" onClick={handleLogout}>Выйти</button>
           )}
