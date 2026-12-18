@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
-from app.api import auth, library, private_works, recommendations, users, works
+from app.api import auth, collections, library, private_works, recommendations, users, works
 from app.core.config import get_settings
 from app.core.errors import ApiError, api_error_handler, error_response, validation_error_handler
 
@@ -21,7 +21,12 @@ async def check_request(request: Request):
     multiple = {"types", "genre_ids", "statuses", "tag_ids", "exclude_tag_ids"}
     if any(len(request.query_params.getlist(key)) > 1 for key in request.query_params if key not in multiple):
         raise ApiError(422, "VALIDATION_ERROR", "Параметр передан несколько раз")
-    no_body = request.method in ("GET", "DELETE") or path.endswith(("/logout", "/refresh", "/retry")) or "/hidden/" in path
+    no_body = (
+        request.method in ("GET", "DELETE")
+        or path.endswith(("/logout", "/refresh", "/retry", "/share"))
+        or "/hidden/" in path
+        or (request.method == "PUT" and "/collections/" in path)
+    )
     if no_body and await request.body():
         raise ApiError(422, "VALIDATION_ERROR", "Тело запроса не требуется")
     if request.method == "PUT" and path.endswith("/cover"):
@@ -76,5 +81,13 @@ async def request_policy(request: Request, call_next):
     return response
 
 
-for router in (auth.router, users.router, works.router, library.router, private_works.router, recommendations.router):
+for router in (
+    auth.router,
+    users.router,
+    works.router,
+    library.router,
+    private_works.router,
+    recommendations.router,
+    collections.router,
+):
     app.include_router(router, prefix="/api/v1", max_body_size=11 * 1024 * 1024)

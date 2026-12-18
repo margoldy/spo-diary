@@ -6,6 +6,10 @@ import CatalogPage from "./pages/CatalogPage";
 import LibraryPage from "./pages/LibraryPage";
 import RecommendationsPage from "./pages/RecommendationsPage";
 import DetailPage from "./pages/DetailPage";
+import CollectionsPage from "./pages/CollectionsPage";
+import CollectionPage from "./pages/CollectionPage";
+import SharedCollectionPage from "./pages/SharedCollectionPage";
+import StatisticsPage from "./pages/StatisticsPage";
 
 function AppRoutes() {
   const { user } = useAuth();
@@ -18,6 +22,10 @@ function AppRoutes() {
         <Route index element={<Navigate to="/catalog" replace />} />
         <Route path="catalog" element={<CatalogPage />} />
         <Route path="library" element={<LibraryPage />} />
+        <Route path="library/statistics" element={<StatisticsPage />} />
+        <Route path="library/collections" element={<CollectionsPage />} />
+        <Route path="library/collections/:id" element={<CollectionPage />} />
+        <Route path="shared/collections/:token" element={<SharedCollectionPage />} />
         <Route path="recommendations" element={<RecommendationsPage />} />
         
         <Route path="work/:id" element={<DetailPage />} />

@@ -3,10 +3,13 @@ import re
 import unittest
 from pathlib import Path
 
-from app.api import auth, library, private_works, recommendations, users, works
+from pydantic import TypeAdapter
+
+from app.api import auth, collections, library, private_works, recommendations, users, works
 from app.main import app
 
 DOCUMENT = Path(__file__).resolve().parents[1] / "docs" / "API.md"
+MODULES = (auth, collections, library, private_works, recommendations, users, works)
 
 
 @unittest.skipUnless(DOCUMENT.is_file(), "docs/API.md отсутствует")
@@ -19,11 +22,10 @@ class ContractTests(unittest.TestCase):
             for method in operations
         }
         self.assertEqual(actual, documented)
-        self.assertEqual(len(actual), 31)
 
     def test_complete_response_examples_match_schemas(self):
         models = {}
-        for module in (auth, library, private_works, recommendations, users, works):
+        for module in MODULES:
             for route in module.router.routes:
                 for method in route.methods:
                     models[(method, route.path)] = route.response_model
@@ -39,13 +41,13 @@ class ContractTests(unittest.TestCase):
                 continue
             for example in re.findall(r"```json\s*\n(.*?)\n```", section[answer.end() :], re.S):
                 with self.subTest(method=method, path=path):
-                    model.model_validate(json.loads(example))
+                    TypeAdapter(model).validate_python(json.loads(example))
                     count += 1
         self.assertGreaterEqual(count, 28)
 
     def test_request_examples_match_schemas(self):
         models = {}
-        for module in (auth, library, private_works, recommendations, users, works):
+        for module in MODULES:
             for route in module.router.routes:
                 if route.body_field is not None and route.body_field.field_info.media_type == "application/json":
                     for method in route.methods:

@@ -92,3 +92,10 @@ header {
     display: none;
   }
 }
+
+@media (max-width: 560px) {
+  header { grid-template-columns: auto 1fr; gap: 6px 12px; padding: 8px 12px; }
+  header .nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
+  header .nav button { padding: 5px 8px; }
+  header .user-chip { justify-self: end; }
+}

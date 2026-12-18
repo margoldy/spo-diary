@@ -9,7 +9,14 @@ from app.db.models import User
 from app.db.queries.library import LibraryQueries
 from app.db.session import get_db
 from app.schemas.common import LibraryQuery, Page
-from app.schemas.library import AnalysisResponse, LibraryCreate, LibraryUpdate
+from app.schemas.library import (
+    AnalysisResponse,
+    LibraryCreate,
+    LibraryPeriod,
+    LibraryStatistics,
+    LibraryUpdate,
+    RandomLibraryQuery,
+)
 from app.schemas.works import LibraryResponse
 from app.services.library import LibraryService
 from app.services.presenters import analysis_response
@@ -27,6 +34,20 @@ def entries(
 @router.post("", response_model=LibraryResponse, status_code=201)
 def add(body: LibraryCreate, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return LibraryService(db).create(user.id, body)
+
+
+@router.get("/random", response_model=LibraryResponse | None)
+def random_planned(
+    filters: Annotated[RandomLibraryQuery, Query()], user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    return LibraryService(db).random_planned(user.id, filters)
+
+
+@router.get("/statistics", response_model=LibraryStatistics)
+def statistics(
+    period: Annotated[LibraryPeriod, Query()], user: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    return LibraryService(db).statistics(user.id, period)
 
 
 @router.get("/{id}", response_model=LibraryResponse)

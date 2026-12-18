@@ -1,4 +1,14 @@
 const API_BASE = "/api/v1";
+let refreshing = null;
+
+function refreshSession() {
+  if (!refreshing) {
+    refreshing = fetch(API_BASE + "/auth/refresh", { method: "POST", credentials: "include" })
+      .then(response => response.ok, () => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
 
 export async function api(path, options = {}) {
   const method = (options.method || "GET").toUpperCase();
@@ -8,12 +18,16 @@ export async function api(path, options = {}) {
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(API_BASE + path, {
+  const request = {
     ...options,
     method,
     headers,
     credentials: "include",
-  });
+  };
+  let res = await fetch(API_BASE + path, request);
+  if (res.status === 401 && !path.startsWith("/auth/") && !options.signal?.aborted && await refreshSession()) {
+    res = await fetch(API_BASE + path, request);
+  }
 
   if (res.status === 204) return null;
   const data = await res.json().catch(() => ({}));
@@ -26,7 +40,9 @@ export async function api(path, options = {}) {
 }
 
 export function fullCoverUrl(url) {
-  if (!url) return "";
-  if (url.startsWith("http")) return url;
-  return "http://127.0.0.1:8000" + url;
+  return url || "";
+}
+
+export function workPath(work) {
+  return `/${work.scope === "private" ? "private" : "work"}/${work.id}`;
 }

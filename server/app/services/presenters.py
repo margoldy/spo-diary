@@ -54,6 +54,10 @@ def entry_response(entry, *, include_work=False):
         key: getattr(entry, key) for key in ("id", "status", "rating", "liked", "disliked", "comment", "created_at")
     }
     data.update(analysis_response(entry))
+    progress = entry.progress
+    data["progress"] = (
+        {"unit": progress.unit, "current": progress.current, "total": progress.total} if progress else None
+    )
     if include_work:
         data["work"] = work_card(entry.work if entry.work_id else entry.private_work)
     return data

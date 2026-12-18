@@ -418,7 +418,8 @@ Path: `id`: UUID общего произведения. Без query. `entry=nul
         "quote": "не понравилась мрачная атмосфера"
       }
     ],
-    "created_at": "2026-11-25T12:02:00Z"
+    "created_at": "2026-11-25T12:02:00Z",
+    "progress": null
   },
   "adaptations": [
     {
@@ -481,6 +482,7 @@ Path: `id`: UUID общего произведения.
         }
       ],
       "created_at": "2026-11-25T12:03:00Z",
+      "progress": null,
       "work": {
         "id": "55555555-5555-4555-8555-555555555555",
         "scope": "private",
@@ -530,6 +532,7 @@ Path: `id`: UUID общего произведения.
         }
       ],
       "created_at": "2026-11-25T12:02:00Z",
+      "progress": null,
       "work": {
         "id": "44444444-4444-4444-8444-444444444444",
         "scope": "catalog",
@@ -590,6 +593,7 @@ Path: `id`: UUID общего произведения.
   "effective_source": "none",
   "signals": [],
   "created_at": "2026-11-25T12:02:00Z",
+  "progress": null,
   "work": {
     "id": "44444444-4444-4444-8444-444444444444",
     "scope": "catalog",
@@ -648,6 +652,7 @@ Path: `id`: UUID записи библиотеки. Без query. Ошибка: 
     }
   ],
   "created_at": "2026-11-25T12:02:00Z",
+  "progress": null,
   "work": {
     "id": "44444444-4444-4444-8444-444444444444",
     "scope": "catalog",
@@ -670,7 +675,15 @@ Path: `id`: UUID записи библиотеки. Без query. Ошибка: 
 
 ### PATCH /me/library/{id}
 
-Path: `id`: UUID записи библиотеки. JSON: `status`, `rating`, `liked`, `disliked`, `comment`, `manual_tags` (хотя бы одно поле). Остальные поля не меняются; null очищает rating или отдельное текстовое поле.
+Path: `id`: UUID записи библиотеки. JSON: `status`, `rating`, `liked`, `disliked`, `comment`, `manual_tags`, `progress` (хотя бы одно поле). `null` очищает оценку, текстовое поле или прогресс.
+
+Сохранение прогресса. `unit` принимает `chapter` или `episode`. `current` от 0, `total` от 1 или `null`. При указанном `total` номер главы или серии не может быть больше него.
+
+```json
+{
+  "progress": {"unit": "chapter", "current": 12, "total": 30}
+}
+```
 
 Изменение статуса:
 
@@ -745,6 +758,7 @@ Path: `id`: UUID записи библиотеки. JSON: `status`, `rating`, `l
   "effective_source": "none",
   "signals": [],
   "created_at": "2026-11-25T12:02:00Z",
+  "progress": null,
   "work": {
     "id": "44444444-4444-4444-8444-444444444444",
     "scope": "catalog",
@@ -791,6 +805,7 @@ Path: `id`: UUID записи библиотеки. JSON: `status`, `rating`, `l
     }
   ],
   "created_at": "2026-11-25T12:02:00Z",
+  "progress": null,
   "work": {
     "id": "44444444-4444-4444-8444-444444444444",
     "scope": "catalog",
@@ -955,6 +970,7 @@ Path: `id`: UUID записи библиотеки. Без тела. Повто�
   "effective_source": "none",
   "signals": [],
   "created_at": "2026-11-25T12:03:00Z",
+  "progress": null,
   "work": {
     "id": "55555555-5555-4555-8555-555555555555",
     "scope": "private",
@@ -1019,7 +1035,8 @@ Path: `id`: UUID личного произведения. Без query. Ошиб
         "quote": null
       }
     ],
-    "created_at": "2026-11-25T12:03:00Z"
+    "created_at": "2026-11-25T12:03:00Z",
+    "progress": null
   }
 }
 ```
@@ -1085,7 +1102,8 @@ Path: `id`: UUID личного произведения. JSON: `title`, `type`,
         "quote": null
       }
     ],
-    "created_at": "2026-11-25T12:03:00Z"
+    "created_at": "2026-11-25T12:03:00Z",
+    "progress": null
   }
 }
 ```
@@ -1373,6 +1391,173 @@ Path: `id`: UUID личного произведения. Query: `q`, `types`, `
   ],
   "total": 1,
   "basis": "tags"
+}
+```
+
+## Случайный выбор и статистика
+
+### GET /me/library/random
+
+Query: `types`, `genre_ids` (как в библиотеке). Выбор из записей со статусом `planned`. При отсутствии кандидатов возвращается `null`.
+
+Ответ 200:
+
+```json
+{
+  "id": "44444444-4444-4444-8444-444444444444",
+  "status": "planned",
+  "rating": null,
+  "liked": null,
+  "disliked": null,
+  "comment": null,
+  "analysis": {"status": "none", "version": 0},
+  "effective_source": "none",
+  "signals": [],
+  "created_at": "2026-11-25T12:02:00Z",
+  "progress": null,
+  "work": {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "scope": "catalog",
+    "title": "Хоббит",
+    "type": "book",
+    "author": "Джон Р. Р. Толкин",
+    "year": 1937,
+    "country": null,
+    "age_rating": null,
+    "cover_url": null,
+    "genres": []
+  }
+}
+```
+
+### GET /me/library/statistics
+
+Query: `start`, `end` в формате `YYYY-MM-DD`. Обе даты включительно по UTC. Границы можно задавать отдельно. Работы без оценки входят в общее количество.
+
+Ответ 200:
+
+```json
+{
+  "total": 2,
+  "by_type": {"book": 2},
+  "by_status": {"planned": 1, "in_progress": 0, "completed": 1, "dropped": 0},
+  "by_rating": {"1": 0, "2": 0, "3": 0, "4": 0, "5": 1}
+}
+```
+
+## Подборки
+
+В списках доступны `limit` и `offset`. Все маршруты требуют входа. Недоступная подборка или отозванная ссылка возвращает 404.
+
+### GET /me/collections
+
+Ответ 200:
+
+```json
+{
+  "items": [
+    {"id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "name": "На лето", "share_token": null, "count": 0}
+  ],
+  "total": 1
+}
+```
+
+### POST /me/collections
+
+`name` от 1 до 100 символов после удаления крайних пробелов.
+
+```json
+{"name": "На лето"}
+```
+
+Ответ 201:
+
+```json
+{"id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "name": "На лето", "share_token": null, "count": 0}
+```
+
+### GET /me/collections/{id}
+
+`items` содержит записи библиотеки в том же формате, что и `GET /me/library`. Владелец видит и личные произведения.
+
+Ответ 200:
+
+```json
+{
+  "collection": {"id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "name": "На лето", "share_token": null, "count": 0},
+  "items": [],
+  "total": 0
+}
+```
+
+### PATCH /me/collections/{id}
+
+```json
+{"name": "Прочитать летом"}
+```
+
+Ответ 200:
+
+```json
+{"id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "name": "Прочитать летом", "share_token": null, "count": 0}
+```
+
+### DELETE /me/collections/{id}
+
+Без тела. Ответ 204. Записи остаются в библиотеке.
+
+### PUT /me/collections/{id}/entries/{entry_id}
+
+Без тела. `entry_id` берётся из `GET /me/library`. Ответ 204, в том числе при повторном добавлении.
+
+### DELETE /me/collections/{id}/entries/{entry_id}
+
+Без тела. Ответ 204. Удаляется только связь с подборкой.
+
+### PUT /me/collections/{id}/share
+
+Без тела. Повторный запрос возвращает действующий токен. Адрес на фронте `/shared/collections/{token}`.
+
+Ответ 200:
+
+```json
+{
+  "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "name": "Прочитать летом",
+  "share_token": "6kqWSxC6SdrYhJcSK5483QwFdSdw0u3UVWRMsGhsuAk",
+  "count": 0
+}
+```
+
+### DELETE /me/collections/{id}/share
+
+Без тела. Ответ 204. При повторном открытии доступа создаётся новая ссылка.
+
+### GET /shared/collections/{token}
+
+По ссылке доступны название подборки и карточки из общего каталога. Поле `library` относится к библиотеке зрителя.
+
+Ответ 200:
+
+```json
+{
+  "name": "Прочитать летом",
+  "items": [
+    {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "scope": "catalog",
+      "title": "Хоббит",
+      "type": "book",
+      "author": "Джон Р. Р. Толкин",
+      "year": 1937,
+      "country": null,
+      "age_rating": null,
+      "cover_url": null,
+      "genres": [],
+      "library": null
+    }
+  ],
+  "total": 1
 }
 ```
 

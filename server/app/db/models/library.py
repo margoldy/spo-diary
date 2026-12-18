@@ -25,6 +25,7 @@ class Library(IdMixin, Base):
     __tablename__ = "library"
     __table_args__ = (
         UniqueConstraint("user_id", "work_id"),
+        UniqueConstraint("user_id", "id", name="uq_library_owner_entry"),
         UniqueConstraint("private_id"),
         ForeignKeyConstraint(
             ["user_id", "private_id"],
@@ -63,6 +64,44 @@ class Library(IdMixin, Base):
     work: Mapped[Work | None] = relationship(lazy="selectin")
     private_work: Mapped[PrivateWork | None] = relationship(lazy="selectin", viewonly=True)
     signals: Mapped[list["LibraryTag"]] = relationship(lazy="selectin", viewonly=True)
+    progress: Mapped["LibraryProgress | None"] = relationship(cascade="all, delete-orphan", passive_deletes=True)
+
+
+class LibraryProgress(Base):
+    __tablename__ = "library_progress"
+    __table_args__ = (
+        CheckConstraint("unit IN ('chapter','episode')", name="unit"),
+        CheckConstraint("current >= 0 AND (total IS NULL OR (total > 0 AND current <= total))", name="range"),
+    )
+    library_id: Mapped[UUID] = mapped_column(ForeignKey("library.id", ondelete="CASCADE"), primary_key=True)
+    unit: Mapped[str] = mapped_column(Text)
+    current: Mapped[int]
+    total: Mapped[int | None]
+
+
+class Collection(IdMixin, Base):
+    __tablename__ = "collections"
+    __table_args__ = (
+        UniqueConstraint("user_id", "id"),
+        CheckConstraint("length(btrim(name)) BETWEEN 1 AND 100", name="name"),
+    )
+    user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(Text)
+    share_token: Mapped[str | None] = mapped_column(Text, unique=True)
+
+
+class CollectionItem(Base):
+    __tablename__ = "collection_items"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["user_id", "collection_id"], ["collections.user_id", "collections.id"], ondelete="CASCADE"
+        ),
+        ForeignKeyConstraint(["user_id", "library_id"], ["library.user_id", "library.id"], ondelete="CASCADE"),
+        Index("ix_collection_items_user_library", "user_id", "library_id"),
+    )
+    collection_id: Mapped[UUID] = mapped_column(primary_key=True)
+    library_id: Mapped[UUID] = mapped_column(primary_key=True)
+    user_id: Mapped[UUID]
 
 
 class LibraryTag(Base):
@@ -85,9 +124,7 @@ class LibraryTag(Base):
 
 class UserTag(Base):
     __tablename__ = "user_tags"
-    __table_args__ = (
-        CheckConstraint("positive>=0 AND negative>=0", name="sums"),
-    )
+    __table_args__ = (CheckConstraint("positive>=0 AND negative>=0", name="sums"),)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     tag_id: Mapped[UUID] = mapped_column(ForeignKey("tags.id", ondelete="RESTRICT"), primary_key=True)
     positive: Mapped[Decimal] = mapped_column(Numeric, default=0, server_default="0")
