@@ -3,7 +3,7 @@ header {
   color: #10201f;
   padding: 10px 24px;
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, auto);
   align-items: center;
   gap: 16px;
   position: sticky;
@@ -54,6 +54,7 @@ header {
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   align-items: center;
   justify-content: center;
@@ -74,7 +75,7 @@ header {
   cursor: pointer;
 }
 
-.nav button.active {
+.nav a.active button {
   border-color: #10201f;
   background: rgba(16, 32, 31, 0.08);
 }
@@ -85,7 +86,11 @@ header {
   gap: 10px;
   font-size: 13px;
   font-weight: 600;
+  min-width: 0;
+  max-width: 240px;
 }
+
+.user-chip .btn { flex-shrink: 0; }
 
 @media (max-width: 768px) {
   .brand-title {
@@ -94,7 +99,7 @@ header {
 }
 
 @media (max-width: 560px) {
-  header { grid-template-columns: auto 1fr; gap: 6px 12px; padding: 8px 12px; }
+  header { grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; padding: 8px 12px; }
   header .nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
   header .nav button { padding: 5px 8px; }
   header .user-chip { justify-self: end; }

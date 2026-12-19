@@ -1,18 +1,16 @@
 import { useEffect } from "react";
 
-export default function Toast({ message, isError, onClose }) {
+export default function Toast({ notice, onClose }) {
   useEffect(() => {
-    if (message) {
-      const timer = setTimeout(onClose, 4500);
+    if (notice) {
+      const timer = setTimeout(() => onClose(null), 3500);
       return () => clearTimeout(timer);
     }
-  }, [message, onClose]);
-
-  if (!message) return null;
+  }, [notice, onClose]);
 
   return (
-    <div className={`toast ${isError ? "err" : ""}`} style={{ display: "block" }}>
-      {message}
+    <div role="status" aria-atomic="true">
+      {notice && <span className="toast">{notice.text}</span>}
     </div>
   );
 }

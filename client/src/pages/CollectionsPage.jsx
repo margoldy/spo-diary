@@ -27,7 +27,7 @@ export default function CollectionsPage() {
   }
 
   return (
-    <div className="panel">
+    <div className="panel library-panel">
       <Link to="/library">← Моя библиотека</Link>
       <h1>Личные подборки</h1>
       <form className="collection-form" onSubmit={create}>

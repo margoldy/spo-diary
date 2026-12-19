@@ -23,7 +23,7 @@ export const TYPE_LABELS = {
 };
 
 export const ANALYSIS_LABELS = {
-  none: "нет отзыва",
+  none: "не запущен",
   pending: "ожидает анализа",
   running: "анализируется",
   done: "готово",

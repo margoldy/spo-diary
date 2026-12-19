@@ -6,6 +6,8 @@ import { TYPE_LABELS, STATUS_LABELS, ANALYSIS_LABELS, SOURCE_LABELS } from "../c
 import WorkCard from "../components/WorkCard";
 import PageControls from "../components/PageControls";
 import ProgressForm from "../components/ProgressForm";
+import PrivateWorkEditor from "../components/PrivateWorkEditor";
+import Toast from "../components/Toast";
 
 function WorkDetail({ id, isPrivate }) {
   const navigate = useNavigate();
@@ -22,6 +24,18 @@ function WorkDetail({ id, isPrivate }) {
   const [liked, setLiked] = useState("");
   const [disliked, setDisliked] = useState("");
   const [comment, setComment] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [actionError, setActionError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const review = {
+    liked: liked.trim() || null,
+    disliked: disliked.trim() || null,
+    comment: comment.trim() || null,
+  };
+  const reviewChanged = Object.entries(review).some(([field, value]) => value !== (data?.entry?.[field] ?? null));
 
   const loadDetail = async (signal) => {
     try {
@@ -48,25 +62,42 @@ function WorkDetail({ id, isPrivate }) {
   }, [id]);
 
   const saveReview = async () => {
+    setActionError("");
+    setNotice(null);
+    setSaving(true);
     try {
-      await api(`/me/library/${data.entry.id}`, {
+      const saved = await api(`/me/library/${data.entry.id}`, {
         method: "PATCH",
         body: JSON.stringify({
           status, rating: rating ? Number(rating) : null,
-          liked: liked || null, disliked: disliked || null, comment: comment || null,
-          manual_tags: (liked || disliked || comment) ? [] : undefined
+          ...review,
+          manual_tags: Object.values(review).some(Boolean) ? [] : undefined
         }),
       });
-      alert("Сохранено");
-      loadDetail();
-    } catch (e) { alert(e.message); }
+      setData(previous => ({ ...previous, entry: saved }));
+      setNotice({ text: "Рецензия сохранена" });
+    } catch (e) { setActionError(e.message); }
+    finally { setSaving(false); }
   };
+
+  async function deleteEntry() {
+    setActionError("");
+    setDeleting(true);
+    try {
+      await api(`/me/library/${data.entry.id}`, { method: "DELETE" });
+      navigate("/library");
+    } catch (e) {
+      setActionError(e.message);
+      setDeleting(false);
+    }
+  }
 
   if (!data) return error ? <p role="alert">{error}</p> : <p role="status">Загрузка…</p>;
   const { work, entry, adaptations = [] } = data;
 
   return (
     <div style={{ maxWidth: 780, margin: "0 auto" }}>
+      <Toast notice={notice} onClose={setNotice} />
       <button className="btn ghost small" onClick={() => navigate(-1)}>← Назад</button>
       {error && <p role="alert">{error}</p>}
       
@@ -80,12 +111,19 @@ function WorkDetail({ id, isPrivate }) {
               <span>Год:</span><span>{work.year ?? "—"}</span>
               <span>Жанры:</span><span>{(work.genres || []).map(g => g.name).join(", ") || "—"}</span>
               <span>Страна:</span><span>{work.country ?? "—"}</span>
+              {work.age_rating && <><span>Возраст:</span><span>{work.age_rating}</span></>}
               {work.author && <><span>Автор:</span><span>{work.author}</span></>}
             </div>
             <div className="muted" style={{marginTop: 5, marginBottom: 4, fontSize: 17,}}>Описание</div>
             <p style={{ margin: 0, textAlign: "justify", fontSize: 17,}}>{work.description || "Нет описания"}</p>
           </div>
         </div>
+
+        {isPrivate && (editing
+          ? <PrivateWorkEditor work={work} onUpdate={updated => setData(prev => ({ ...prev, work: updated }))}
+              onClose={() => setEditing(false)} />
+          : <button className="btn ghost" onClick={() => setEditing(true)}>Редактировать карточку</button>
+        )}
 
         <h3 style={{ textAlign: "center", marginTop: 24 }}>Рецензия</h3>
         {entry ? (
@@ -111,20 +149,26 @@ function WorkDetail({ id, isPrivate }) {
               <textarea className="review-field" rows="2" value={comment} onChange={e => setComment(e.target.value)} />
             </label>
 
-            <div className="muted">
-              Статус анализа: <b>{ANALYSIS_LABELS[entry.analysis?.status] || "нет"}</b> · 
-              Источник: <b>{SOURCE_LABELS[entry.effective_source] || "нет"}</b>
+            <div className="muted" role="status">
+              {reviewChanged ? "Изменения в отзыве ещё не сохранены" : <>
+                Статус анализа: <b>{ANALYSIS_LABELS[entry.analysis?.status] || "не запущен"}</b> ·{" "}
+                Источник: <b>{SOURCE_LABELS[entry.effective_source] || "нет"}</b>
+              </>}
             </div>
 
             <div className="row review-actions">
-              <button className="btn" onClick={saveReview}>Сохранить рецензию</button>
-              <button className="btn ghost" style={{ borderColor: "var(--danger)", color: "#e78eba" }} onClick={async () => {
-                if (window.confirm("Удалить из библиотеки?")) {
-                  await api(`/me/library/${entry.id}`, { method: "DELETE" });
-                  navigate("/library");
-                }
-              }}>Удалить из библиотеки</button>
+              <button className="btn" onClick={saveReview} disabled={saving || confirmDelete}>{saving ? "Сохранение…" : "Сохранить рецензию"}</button>
+              <button className="btn ghost danger" aria-expanded={confirmDelete} disabled={saving || deleting}
+                onClick={() => { setConfirmDelete(!confirmDelete); setActionError(""); }}>Удалить из библиотеки</button>
             </div>
+            {confirmDelete && <div className="delete-confirmation">
+              <p>{isPrivate ? "Удалить личную карточку вместе с отзывом и прогрессом?" : "Удалить запись вместе с отзывом и прогрессом?"}</p>
+              <div className="row">
+                <button className="btn ghost" disabled={deleting} onClick={() => { setConfirmDelete(false); setActionError(""); }}>Отмена</button>
+                <button className="btn ghost danger" disabled={deleting} onClick={deleteEntry}>Удалить</button>
+              </div>
+            </div>}
+            {actionError && <p role="alert">{actionError}</p>}
           </div>
         ) : (
           <div style={{ textAlign: "center" }}>

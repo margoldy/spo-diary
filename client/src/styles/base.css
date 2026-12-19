@@ -8,6 +8,17 @@ body {
   background: var(--bg);
   color: var(--text);
   min-height: 100vh;
+  overflow-wrap: anywhere;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+}
+
+:is(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 main {
@@ -17,4 +28,4 @@ main {
 }
 
 .muted { color: var(--muted); font-size: 13px; }
-.row { display: flex; gap: 10px; align-items: center; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }

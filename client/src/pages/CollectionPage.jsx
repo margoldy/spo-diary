@@ -82,7 +82,7 @@ function Collection({ id }) {
   }
 
   return (
-    <div className="panel">
+    <div className="panel library-panel">
       <Link to="/library/collections">← Личные подборки</Link>
       {loading && <p role="status">Загрузка…</p>}
       {(error || failure) && <p role="alert">{error || failure}</p>}

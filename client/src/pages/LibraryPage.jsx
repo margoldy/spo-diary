@@ -20,6 +20,7 @@ export default function LibraryPage() {
   const [choosing, setChoosing] = useState(false);
   const [randomError, setRandomError] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
+  const [createError, setCreateError] = useState("");
   
   // Стейт для формы
   const [title, setTitle] = useState("");
@@ -59,6 +60,7 @@ export default function LibraryPage() {
   }
 
   const createPrivate = async () => {
+    setCreateError("");
     try {
       await api("/me/private-works", {
         method: "POST",
@@ -68,7 +70,7 @@ export default function LibraryPage() {
       setTitle(""); setAuthor(""); setYear("");
       setOffset(0);
       setRevision(value => value + 1);
-    } catch (e) { alert(e.message); }
+    } catch (e) { setCreateError(e.message); }
   };
 
   return (
@@ -83,7 +85,7 @@ export default function LibraryPage() {
           onKeyDown={(e) => e.key === "Enter" && changeFilters({ ...filters, apply: filters.apply + 1 })}
         />
         <button className="btn" onClick={() => changeFilters({ ...filters, showFilters: !filters.showFilters })}>Фильтры</button>
-        <button className="btn" onClick={() => setShowAddForm(!showAddForm)}>+ Добавить</button>
+        <button className="btn" onClick={() => { setShowAddForm(!showAddForm); setCreateError(""); }}>+ Добавить</button>
       </div>
       <div className="row library-tools">
         <Link className="btn ghost" to="/library/collections">Подборки</Link>
@@ -120,6 +122,7 @@ export default function LibraryPage() {
               <button className="btn" onClick={createPrivate}>Создать</button>
               <button className="btn ghost" onClick={() => setShowAddForm(false)}>Отмена</button>
             </div>
+            {createError && <p role="alert">{createError}</p>}
           </div>
         </div>
       )}
