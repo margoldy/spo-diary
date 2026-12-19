@@ -124,11 +124,104 @@ input.search {
   text-align: right;
 }
 
+/* components.css */
+.detail-panel h3,
+.panel h3 {
+  border-top: 1px solid var(--border);
+  padding-top: 20px;
+}
+
+.detail-meta {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  font-size: 17px;
+  color: var(--muted);
+}
+
+.detail-meta span:nth-child(even) {
+  color: var(--text);
+  text-align: right;
+}
+
 .card-footer {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 6px;
+}
+
+/* Подпись и поле */
+.review-title {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.review-title select,
+.review-title textarea,
+.review-field {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  width: 100%;
+  background: #2a2e2e; 
+}
+
+.review-title select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  padding-right: 36px;            
+
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23aaaaaa' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 14px center;  
+  background-size: 12px 8px;
+}
+
+.review-title textarea,
+.review-field {
+  resize: vertical;
+  min-height: 56px;
+}
+
+/* Фокус */
+.review-title select:focus,
+.review-title textarea:focus,
+.review-field:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.review-title select,
+.review-title input,
+.review-title textarea,
+.review-field {
+  box-sizing: border-box;
+  min-height: 40px;
+  height: 40px;         
+  line-height: 1.2;
+}
+
+.review-title textarea,
+.review-field {
+  height: auto;
+  min-height: 56px;
+}
+
+.review-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 /* --- Панели (формы и детали) --- */
@@ -183,7 +276,7 @@ input.search {
 a.btn { display: inline-block; text-decoration: none; }
 .library-tools { justify-content: center; margin: 0 auto 18px; }
 .pagination { justify-content: center; align-items: center; margin-top: 18px; }
-.progress-section, .collection-picker { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 12px; }
+.progress-section, .collection-picker { border-top: none; margin-top: 0;}
 .progress-fields, .statistics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

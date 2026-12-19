@@ -47,22 +47,32 @@ export default function ProgressForm({ entry, onSaved }) {
       save({ unit, current: Number(current), total: total === "" ? null : Number(total) });
     }}>
       <div className="progress-fields">
-        <label>Единица учёта
+        <label className="muted review-title">Единица учёта
           <select value={unit} onChange={event => setUnit(event.target.value)}>
             <option value="chapter">Глава</option>
             <option value="episode">Серия</option>
           </select>
         </label>
-        <label>Текущая {unit === "chapter" ? "глава" : "серия"}
-          <input required type="number" min="0" max="2147483647" value={current} onChange={event => setCurrent(event.target.value)} />
+        <label className="muted review-title">Текущая {unit === "chapter" ? "глава" : "серия"}
+          <input className="review-field" required type="number" min="0" max="2147483647" value={current} onChange={event => setCurrent(event.target.value)} />
         </label>
-        <label>Всего (необязательно)
-          <input type="number" min="1" max="2147483647" value={total} onChange={event => setTotal(event.target.value)} />
+        <label className="muted review-title">Всего (необязательно)
+          <input className="review-field" type="number" min="1" max="2147483647" value={total} onChange={event => setTotal(event.target.value)} />
         </label>
       </div>
-      <div className="row">
+      <div className="row review-actions">
         <button className="btn" disabled={saving}>Сохранить прогресс</button>
-        {entry.progress && <button className="btn ghost" type="button" disabled={saving} onClick={() => save(null)}>Сбросить прогресс</button>}
+        {entry.progress && (
+          <button
+            className="btn ghost"
+            type="button"
+            disabled={saving}
+            style={{ borderColor: "var(--danger)", color: "#e78eba" }}
+            onClick={() => save(null)}
+          >
+            Сбросить прогресс
+          </button>
+        )}
       </div>
       {message && <p role="status">{message}</p>}
     </form>

@@ -71,48 +71,54 @@ function WorkDetail({ id, isPrivate }) {
       {error && <p role="alert">{error}</p>}
       
       <div className="panel" style={{ marginTop: 12 }}>
-        <h2 style={{ textAlign: "center" }}>{work.title}</h2>
+        <h2 style={{ textAlign: "center", marginTop: 5, }}>{work.title}</h2>
         <div className="detail-top">
           {work.cover_url ? <img className="detail-cover" src={fullCoverUrl(work.cover_url)} alt="" /> : <div className="detail-cover" />}
           <div style={{ flex: 1 }}>
-            <div className="meta" style={{ marginBottom: 12 }}>
+            <div className="detail-meta" style={{ marginBottom: 12 }}>
               <span>Тип:</span><span>{TYPE_LABELS[work.type] || work.type}</span>
               <span>Год:</span><span>{work.year ?? "—"}</span>
               <span>Жанры:</span><span>{(work.genres || []).map(g => g.name).join(", ") || "—"}</span>
               <span>Страна:</span><span>{work.country ?? "—"}</span>
               {work.author && <><span>Автор:</span><span>{work.author}</span></>}
             </div>
-            <div className="muted" style={{ marginBottom: 4 }}>Описание</div>
-            <p style={{ margin: 0 }}>{work.description || "Нет описания"}</p>
+            <div className="muted" style={{marginTop: 5, marginBottom: 4, fontSize: 17,}}>Описание</div>
+            <p style={{ margin: 0, textAlign: "justify", fontSize: 17,}}>{work.description || "Нет описания"}</p>
           </div>
         </div>
 
         <h3 style={{ textAlign: "center", marginTop: 24 }}>Рецензия</h3>
         {entry ? (
           <div className="form-grid">
-            <label className="muted">Статус
+            <label className="muted review-title">Статус
               <select value={status} onChange={e => setStatus(e.target.value)}>
                 {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </label>
-            <label className="muted">Оценка
+            <label className="muted review-title">Оценка
               <select value={rating} onChange={e => setRating(e.target.value)}>
                 <option value="">Без оценки</option>
                 {[1,2,3,4,5].map(n => <option key={n} value={n}>{"★".repeat(n)} ({n})</option>)}
               </select>
             </label>
-            <textarea rows="2" placeholder="Что понравилось" value={liked} onChange={e => setLiked(e.target.value)} />
-            <textarea rows="2" placeholder="Что не понравилось" value={disliked} onChange={e => setDisliked(e.target.value)} />
-            <textarea rows="2" placeholder="Комментарий" value={comment} onChange={e => setComment(e.target.value)} />
-            
+            <label className="muted review-title">Что понравилось
+              <textarea className="review-field" rows="2" value={liked} onChange={e => setLiked(e.target.value)} />
+            </label>
+            <label className="muted review-title">Что не понравилось
+              <textarea className="review-field" rows="2" value={disliked} onChange={e => setDisliked(e.target.value)} />
+            </label>
+            <label className="muted review-title">Комментарий
+              <textarea className="review-field" rows="2" value={comment} onChange={e => setComment(e.target.value)} />
+            </label>
+
             <div className="muted">
               Статус анализа: <b>{ANALYSIS_LABELS[entry.analysis?.status] || "нет"}</b> · 
               Источник: <b>{SOURCE_LABELS[entry.effective_source] || "нет"}</b>
             </div>
 
-            <div className="row">
+            <div className="row review-actions">
               <button className="btn" onClick={saveReview}>Сохранить рецензию</button>
-              <button className="btn ghost" style={{ borderColor: "var(--danger)", color: "#ffd0d0" }} onClick={async () => {
+              <button className="btn ghost" style={{ borderColor: "var(--danger)", color: "#e78eba" }} onClick={async () => {
                 if (window.confirm("Удалить из библиотеки?")) {
                   await api(`/me/library/${entry.id}`, { method: "DELETE" });
                   navigate("/library");
