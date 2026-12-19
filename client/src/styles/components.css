@@ -349,10 +349,68 @@ a.btn { display: inline-block; text-decoration: none; }
 }
 .collection-list li > :first-child { flex: 1 1 11rem; min-width: 0; }
 .collection-list li > :last-child { flex-shrink: 0; }
-.adaptations-list { display: flex; flex-wrap: wrap; gap: 12px; }
-.adaptations-list a { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; }
-.adaptations-list img { width: 42px; height: 58px; flex-shrink: 0; object-fit: cover; }
-.adaptations-list small { display: block; color: var(--muted); }
+
+/* --- Адаптации в детальной странице --- */
+.adaptations-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+
+.adaptation-item {
+  min-width: 0;
+  display: flex;
+}
+
+.adaptation-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  background: #2a2e2e;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.adaptation-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.adaptation-cover {
+  width: 42px;
+  height: 58px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: #141717;
+  flex-shrink: 0;
+}
+
+.adaptation-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.adaptation-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.adaptation-type {
+  font-size: 12px;
+  color: var(--muted);
+}
 
 @media (max-width: 560px) {
   .search-row { flex-wrap: wrap; }

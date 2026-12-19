@@ -204,12 +204,21 @@ function WorkDetail({ id, isPrivate }) {
         <section className="panel">
           <h2>Адаптации</h2>
           <ul className="adaptations-list">
-            {adaptations.map(adaptation => <li key={adaptation.id}>
-              <Link to={workPath(adaptation)}>
-                {adaptation.cover_url && <img src={fullCoverUrl(adaptation.cover_url)} alt="" />}
-                <span>{adaptation.title}<small>{TYPE_LABELS[adaptation.type] || adaptation.type}</small></span>
-              </Link>
-            </li>)}
+            {adaptations.map(adaptation => (
+              <li key={adaptation.id} className="adaptation-item">
+                <Link to={workPath(adaptation)} className="adaptation-link">
+                  {adaptation.cover_url
+                    ? <img className="adaptation-cover" src={fullCoverUrl(adaptation.cover_url)} alt="" />
+                    : <div className="adaptation-cover" />}
+                  <span className="adaptation-info">
+                    <span className="adaptation-title">{adaptation.title}</span>
+                    <small className="adaptation-type">
+                      {TYPE_LABELS[adaptation.type] || adaptation.type}
+                    </small>
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       )}
