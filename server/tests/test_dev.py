@@ -22,11 +22,15 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class DevTests(unittest.TestCase):
     def test_shared_configuration_uses_project_paths(self):
-        config = ET.parse(ROOT.parent / ".run/Backend.run.xml").find("configuration")
-        options = {item.attrib["name"]: item.attrib["value"] for item in config.findall("option")}
-        self.assertEqual(options["WORKING_DIRECTORY"], "$PROJECT_DIR$/server")
-        self.assertEqual(options["SCRIPT_NAME"], "$PROJECT_DIR$/server/dev.py")
-        self.assertEqual(options["SDK_HOME"], "$PROJECT_DIR$/server/app/.venv/Scripts/python.exe")
+        for filename, parameters in (("Backend.run.xml", ""), ("Fullstack.run.xml", "--fullstack")):
+            with self.subTest(filename=filename):
+                config = ET.parse(ROOT.parent / ".run" / filename).find("configuration")
+                options = {item.attrib["name"]: item.attrib["value"] for item in config.findall("option")}
+                self.assertEqual(config.get("type"), "PythonConfigurationType")
+                self.assertEqual(options["WORKING_DIRECTORY"], "$PROJECT_DIR$/server")
+                self.assertEqual(options["SCRIPT_NAME"], "$PROJECT_DIR$/server/dev.py")
+                self.assertEqual(options["SDK_HOME"], "$PROJECT_DIR$/server/app/.venv/Scripts/python.exe")
+                self.assertEqual(options["PARAMETERS"], parameters)
 
     def test_start_worker_stop_and_restart(self):
         url = database_url()
