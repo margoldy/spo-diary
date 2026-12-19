@@ -23,8 +23,7 @@ export default function WorkCard({ work, badgeText, reasonText, actionHtml, onOp
           </div>
         </div>
         <div className="card-footer">
-          {badgeText && <span className="btn ghost small">{badgeText}</span>}
-          {actionHtml && <div onClick={e => e.stopPropagation()}>{actionHtml}</div>}
+          {badgeText && <span className="badge">{badgeText}</span>}
         </div>
       </div>
     </div>
