@@ -5,20 +5,14 @@ import WorkCard from "../components/WorkCard";
 import FilterPanel from "../components/FilterPanel";
 import { STATUS_LABELS, TYPE_LABELS } from "../constants/labels";
 
-const LIMIT = 30;
-
 export default function LibraryPage() {
   const [entries, setEntries] = useState([]);
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
-  
   const [filters, setFilters] = useState({
     search: "", typeFilter: "", genreFilter: "", statusFilter: "", sortFilter: "", showFilters: false, apply: 0
   });
   const [showAddForm, setShowAddForm] = useState(false);
   
-  // Стейт для формы добавления
+  // Стейт для формы
   const [title, setTitle] = useState("");
   const [type, setType] = useState("movie");
   const [author, setAuthor] = useState("");
@@ -26,8 +20,7 @@ export default function LibraryPage() {
   
   const navigate = useNavigate();
 
-  const loadLibrary = async (targetPage = 1) => {
-    setLoading(true);
+  const loadLibrary = async () => {
     try {
       const params = new URLSearchParams();
       if (filters.search) params.set("q", filters.search);
@@ -35,32 +28,13 @@ export default function LibraryPage() {
       if (filters.genreFilter) params.append("genre_ids", filters.genreFilter);
       if (filters.statusFilter) params.append("statuses", filters.statusFilter);
       if (filters.sortFilter) params.set("sort", filters.sortFilter);
-      
-      params.set("limit", LIMIT);
-      params.set("offset", (targetPage - 1) * LIMIT);
 
       const data = await api(`/me/library?${params.toString()}`);
-      
       setEntries(data.items || []);
-      
-      if (data.total !== undefined) {
-        setTotalPages(Math.ceil(data.total / LIMIT));
-      } else {
-        setTotalPages(targetPage + (data.items.length === LIMIT ? 1 : 0));
-      }
-      
-      setPage(targetPage);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (e) { 
-      console.error(e); 
-    } finally {
-      setLoading(false);
-    }
+    } catch (e) { console.error(e); }
   };
 
-  useEffect(() => { 
-    loadLibrary(1); 
-  }, [filters.apply]);
+  useEffect(() => { loadLibrary(); }, [filters.apply]);
 
   const createPrivate = async () => {
     try {
@@ -70,23 +44,8 @@ export default function LibraryPage() {
       });
       setShowAddForm(false);
       setTitle(""); setAuthor(""); setYear("");
-      loadLibrary(1);
+      loadLibrary();
     } catch (e) { alert(e.message); }
-  };
-
-  const renderPagination = () => {
-    if (totalPages <= 1) return null;
-    return (
-      <div className="pagination">
-        <button className="btn ghost small" disabled={page === 1 || loading} onClick={() => loadLibrary(page - 1)}>
-          ← Назад
-        </button>
-        <span className="muted" style={{ margin: "0 15px" }}>Страница {page} из {totalPages}</span>
-        <button className="btn ghost small" disabled={page === totalPages || loading} onClick={() => loadLibrary(page + 1)}>
-          Вперед →
-        </button>
-      </div>
-    );
   };
 
   return (
@@ -123,22 +82,16 @@ export default function LibraryPage() {
         </div>
       )}
 
-      {loading ? (
-        <p className="muted" style={{ textAlign: "center" }}>Загрузка...</p>
-      ) : (
-        <div className="grid">
-          {entries.map(entry => (
-            <WorkCard
-              key={entry.id}
-              work={entry.work}
-              badgeText={STATUS_LABELS[entry.status] || entry.status}
-              onOpen={() => navigate(entry.work.scope === "private" ? `/private/${entry.work.id}` : `/work/${entry.work.id}`)}
-            />
-          ))}
-        </div>
-      )}
-
-      {!loading && renderPagination()}
+      <div className="grid">
+        {entries.map(entry => (
+          <WorkCard
+            key={entry.id}
+            work={entry.work}
+            badgeText={STATUS_LABELS[entry.status] || entry.status}
+            onOpen={() => navigate(entry.work.scope === "private" ? `/private/${entry.work.id}` : `/work/${entry.work.id}`)}
+          />
+        ))}
+      </div>
     </>
   );
 }
