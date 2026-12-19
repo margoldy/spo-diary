@@ -3,8 +3,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, workPath } from "../api/client";
 import useResource from "../api/useResource";
 import PageControls, { PAGE_SIZE } from "../components/PageControls";
+import WorkSummary from "../components/WorkSummary";
 
-function EntryPicker({ onAdd, saving }) {
+function EntryPicker({ onAdd, saving, selected }) {
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
@@ -28,9 +29,9 @@ function EntryPicker({ onAdd, saving }) {
         {data.total === 0 && <p>Произведений не найдено.</p>}
         <ul className="collection-list">
           {data.items.map(entry => <li key={entry.id}>
-            <span>{entry.work.title}</span>
-            <button type="button" className="btn ghost small" disabled={saving} onClick={() => onAdd(entry)}>
-              Добавить
+            <WorkSummary work={entry.work} />
+            <button type="button" className="btn ghost small" disabled={saving || selected.has(entry.id)} onClick={() => onAdd(entry)}>
+              {selected.has(entry.id) ? "В подборке" : "Добавить"}
             </button>
           </li>)}
         </ul>
@@ -45,6 +46,7 @@ function Collection({ id }) {
   const [revision, setRevision] = useState(0);
   const [draft, setDraft] = useState(null);
   const [picker, setPicker] = useState(false);
+  const [added, setAdded] = useState([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [failure, setFailure] = useState("");
@@ -82,7 +84,7 @@ function Collection({ id }) {
   }
 
   return (
-    <div className="panel library-panel">
+    <div className="diary-page collection-detail">
       <Link to="/library/collections">← Личные подборки</Link>
       {loading && <p role="status">Загрузка…</p>}
       {(error || failure) && <p role="alert">{error || failure}</p>}
@@ -93,19 +95,23 @@ function Collection({ id }) {
           <button className="btn" onClick={() => setPicker(value => !value)} aria-expanded={picker}>
             {picker ? "Закрыть выбор" : "Добавить произведение"}
           </button>
-          <button className="btn ghost" onClick={() => setDraft(collection.name)}>Переименовать</button>
           <button className="btn ghost" disabled={busy} onClick={() => {
             if (shareUrl) change("/share", "DELETE", { message: "Доступ по ссылке закрыт" });
             else change("/share", "PUT", { message: "Ссылка создана" });
           }}>{shareUrl ? "Закрыть доступ по ссылке" : "Поделиться"}</button>
-          <button className="btn ghost" onClick={() => setConfirmDelete(true)}>Удалить подборку</button>
+          <details className="action-menu"><summary className="btn ghost">Ещё</summary>
+            <div>
+              <button onClick={e => { e.currentTarget.closest("details").open = false; setConfirmDelete(false); setDraft(collection.name); }}>Переименовать</button>
+              <button onClick={e => { e.currentTarget.closest("details").open = false; setDraft(null); setConfirmDelete(true); }}>Удалить подборку</button>
+            </div>
+          </details>
         </div>
         {draft !== null && <form className="collection-form" onSubmit={event => {
           event.preventDefault();
           change("", "PATCH", { body: { name: draft.trim() }, after: () => setDraft(null) });
         }}>
           <label>Новое название
-            <input required maxLength={100} value={draft} onChange={event => setDraft(event.target.value)} />
+            <input autoFocus required maxLength={100} value={draft} onChange={event => setDraft(event.target.value)} />
           </label>
           <button className="btn" disabled={busy || !draft.trim()}>Сохранить</button>
           <button className="btn ghost" type="button" onClick={() => setDraft(null)}>Отмена</button>
@@ -126,18 +132,22 @@ function Collection({ id }) {
           <button className="btn ghost" onClick={copyLink}>Скопировать</button>
           <p className="muted">По ссылке видны произведения из общего каталога.</p>
         </div>}
+      </>}
+      {picker && <EntryPicker saving={busy || loading} selected={new Set([...added, ...(data?.items || []).map(entry => entry.id)])}
+        onAdd={entry => change(`/entries/${entry.id}`, "PUT", { after: () => setAdded(ids => [...ids, entry.id]), message: `«${entry.work.title}» в подборке` })} />}
+      {data && <>
+        <h2>Состав подборки <small>{data.total}</small></h2>
         {data.total === 0 && <p>В подборке пока нет произведений.</p>}
         <ul className="collection-list">
           {data.items.map(entry => <li key={entry.id}>
-            <Link to={workPath(entry.work)}>{entry.work.title}</Link>
+            <Link to={workPath(entry.work)}><WorkSummary work={entry.work} /></Link>
             <button className="btn ghost small" disabled={busy} onClick={() => change(`/entries/${entry.id}`, "DELETE", {
-              after: () => { if (data.items.length === 1 && offset) setOffset(offset - PAGE_SIZE); },
+              after: () => { setAdded(ids => ids.filter(id => id !== entry.id)); if (data.items.length === 1 && offset) setOffset(offset - PAGE_SIZE); },
             })}>Убрать из подборки</button>
           </li>)}
         </ul>
         <PageControls offset={offset} total={data.total} onChange={setOffset} />
       </>}
-      {picker && <EntryPicker saving={busy} onAdd={entry => change(`/entries/${entry.id}`, "PUT", { message: `«${entry.work.title}» в подборке` })} />}
     </div>
   );
 }

@@ -64,7 +64,7 @@ header {
   text-decoration: none;
 }
 
-.nav button {
+.nav a {
   background: transparent;
   border: 1px solid transparent;
   color: #10201f;
@@ -75,7 +75,7 @@ header {
   cursor: pointer;
 }
 
-.nav a.active button {
+.nav a.active {
   border-color: #10201f;
   background: rgba(16, 32, 31, 0.08);
 }
@@ -101,6 +101,6 @@ header {
 @media (max-width: 560px) {
   header { grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; padding: 8px 12px; }
   header .nav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
-  header .nav button { padding: 5px 8px; }
+  header .nav a { padding: 6px 5px; font-size: 13px; }
   header .user-chip { justify-self: end; }
 }

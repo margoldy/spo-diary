@@ -46,6 +46,10 @@ export default function ProgressForm({ entry, onSaved }) {
       }
       save({ unit, current: Number(current), total: total === "" ? null : Number(total) });
     }}>
+      {entry.progress && <div className="reading-progress">
+        <strong>{progressLabel(entry.progress)}</strong>
+        {entry.progress.total && <progress aria-label="Сохранённый прогресс" value={entry.progress.current} max={entry.progress.total} />}
+      </div>}
       <div className="progress-fields">
         <label className="muted review-title">Единица учёта
           <select value={unit} onChange={event => setUnit(event.target.value)}>

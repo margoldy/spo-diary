@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import useBrowsePage from "../../api/useBrowsePage";
 import PageControls from "../../components/PageControls";
+import WorkSummary from "../../components/WorkSummary";
 import { TYPE_LABELS } from "../../constants/labels";
 import "./admin.css";
 
@@ -15,16 +16,24 @@ export default function AdminPage() {
   return (
     <section className="admin-page">
       <div className="admin-heading">
-        <h1>Администрирование каталога</h1>
+        <h1>Управление каталогом</h1>
         <div className="admin-actions">
           <Link className="btn ghost" to="/admin/references">Жанры и признаки</Link>
           <Link className="btn" to="/admin/new">Добавить произведение</Link>
         </div>
       </div>
       <div className="panel admin-panel">
-        <form className="admin-search" onSubmit={search}>
+        <form className="admin-search" role="search" onSubmit={search}>
           <label>Название
-            <input value={filters.search} onChange={event => setFilters({ ...filters, search: event.target.value })} />
+            <input type="search" placeholder="Поиск произведения" value={filters.search} onChange={event => setFilters({ ...filters, search: event.target.value })} />
+          </label>
+          <label>Тип произведения
+            <select value={filters.typeFilter} onChange={event => {
+              setFilters({ ...filters, typeFilter: event.target.value, apply: filters.apply + 1 });
+            }}>
+              <option value="">Все типы</option>
+              {Object.entries(TYPE_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
           </label>
           <button className="btn ghost">Найти</button>
         </form>
@@ -32,15 +41,11 @@ export default function AdminPage() {
         {loading && <p role="status">Загрузка…</p>}
         {data?.total === 0 && <p className="muted">Произведений не найдено.</p>}
         {data?.total > 0 && (
-          <ul className="admin-list">
+          <ul className="admin-list catalog-rows">
             {data.items.map(work => (
               <li key={work.id}>
-                <div>
-                  <Link to={`/admin/works/${work.id}`}>{work.title}</Link>
-                  <small>{[TYPE_LABELS[work.type], work.year].filter(Boolean).join(" · ")}</small>
-                </div>
-                <Link className="btn ghost small" aria-label={`Редактировать «${work.title}»`} to={`/admin/works/${work.id}`}>
-                  Редактировать
+                <Link aria-label={`Редактировать «${work.title}»`} to={`/admin/works/${work.id}`}>
+                  <WorkSummary work={work} /><span aria-hidden="true">→</span>
                 </Link>
               </li>
             ))}

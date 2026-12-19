@@ -26,15 +26,9 @@ export default function Layout() {
 
         {/* Навигация */}
         <div className="nav">
-          <NavLink to="/catalog" className={({ isActive }) => isActive ? "active" : ""}>
-            <button>Каталог</button>
-          </NavLink>
-          <NavLink to="/library" className={({ isActive }) => isActive ? "active" : ""}>
-            <button>Моя библиотека</button>
-          </NavLink>
-          <NavLink to="/recommendations" className={({ isActive }) => isActive ? "active" : ""}>
-            <button>Рекомендации</button>
-          </NavLink>
+          <NavLink to="/catalog">Каталог</NavLink>
+          <NavLink to="/library">Моя библиотека</NavLink>
+          <NavLink to="/recommendations">Рекомендации</NavLink>
           {user?.role === "admin" && <NavLink className="admin-nav" to="/admin">Админка</NavLink>}
         </div>
 

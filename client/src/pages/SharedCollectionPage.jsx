@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, workPath } from "../api/client";
 import useResource from "../api/useResource";
 import PageControls from "../components/PageControls";
@@ -27,7 +27,8 @@ function SharedCollection({ token }) {
   }
 
   return (
-    <>
+    <section className="diary-page">
+      <Link to="/library/collections">← Личные подборки</Link>
       {loading && <p role="status">Загрузка…</p>}
       {(error || failure) && <p role="alert">{error || failure}</p>}
       {data && <>
@@ -45,7 +46,7 @@ function SharedCollection({ token }) {
         </div>
         <PageControls offset={offset} total={data.total} onChange={setOffset} />
       </>}
-    </>
+    </section>
   );
 }
 

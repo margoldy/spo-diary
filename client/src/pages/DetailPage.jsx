@@ -15,9 +15,9 @@ function WorkDetail({ id, isPrivate }) {
 
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [showSimilar, setShowSimilar] = useState(false);
+  const [section, setSection] = useState("entry");
   const [similarOffset, setSimilarOffset] = useState(0);
-  const similar = useResource(showSimilar ? `${endpoint}/similar?offset=${similarOffset}` : null);
+  const similar = useResource(section === "similar" ? `${endpoint}/similar?offset=${similarOffset}` : null);
   
   const [status, setStatus] = useState("planned");
   const [rating, setRating] = useState("");
@@ -96,16 +96,16 @@ function WorkDetail({ id, isPrivate }) {
   const { work, entry, adaptations = [] } = data;
 
   return (
-    <div style={{ maxWidth: 780, margin: "0 auto" }}>
+    <div className="work-detail">
       <Toast notice={notice} onClose={setNotice} />
       <button className="btn ghost small" onClick={() => navigate(-1)}>← Назад</button>
       {error && <p role="alert">{error}</p>}
       
       <div className="panel" style={{ marginTop: 12 }}>
-        <h2 style={{ textAlign: "center", marginTop: 5, }}>{work.title}</h2>
         <div className="detail-top">
           {work.cover_url ? <img className="detail-cover" src={fullCoverUrl(work.cover_url)} alt="" /> : <div className="detail-cover" />}
           <div style={{ flex: 1 }}>
+            <h1>{work.title}</h1>
             <div className="detail-meta" style={{ marginBottom: 12 }}>
               <span>Тип:</span><span>{TYPE_LABELS[work.type] || work.type}</span>
               <span>Год:</span><span>{work.year ?? "—"}</span>
@@ -125,9 +125,16 @@ function WorkDetail({ id, isPrivate }) {
           : <button className="btn ghost" onClick={() => setEditing(true)}>Редактировать карточку</button>
         )}
 
-        <h3 style={{ textAlign: "center", marginTop: 24 }}>Рецензия</h3>
+      </div>
+      <nav className="section-nav" aria-label="Разделы произведения">
+        <button aria-pressed={section === "entry"} onClick={() => setSection("entry")}>Моя запись</button>
+        <button aria-pressed={section === "similar"} onClick={() => setSection("similar")}>Похожие произведения</button>
+        {adaptations.length > 0 && <button aria-pressed={section === "adaptations"} onClick={() => setSection("adaptations")}>Адаптации · {adaptations.length}</button>}
+      </nav>
+      <div className="panel" hidden={section !== "entry"}>
+        <h2 className="detail-section-title">Моя рецензия</h2>
         {entry ? (
-          <div className="form-grid">
+          <div className="form-grid review-editor">
             <label className="muted review-title">Статус
               <select value={status} onChange={e => setStatus(e.target.value)}>
                 {Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -191,14 +198,9 @@ function WorkDetail({ id, isPrivate }) {
           </section>
         )}
 
-        <div style={{ marginTop: 16 }}>
-          <button className="btn" aria-expanded={showSimilar} onClick={() => setShowSimilar(previous => !previous)}>
-            {showSimilar ? "Свернуть похожие" : "Найти похожие"}
-          </button>
-        </div>
       </div>
 
-      {adaptations.length > 0 && (
+      {section === "adaptations" && (
         <section className="panel">
           <h2>Адаптации</h2>
           <ul className="adaptations-list">
@@ -212,7 +214,7 @@ function WorkDetail({ id, isPrivate }) {
         </section>
       )}
 
-      {showSimilar && (
+      {section === "similar" && (
         <div className="panel">
           <h2>Похожие на «{work.title}»</h2>
           {similar.loading && <p role="status">Подбираем произведения…</p>}

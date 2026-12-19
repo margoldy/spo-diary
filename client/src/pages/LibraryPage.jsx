@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import LibraryNav from "../components/LibraryNav";
 import { api, workPath } from "../api/client";
 import useResource from "../api/useResource";
 import WorkCard from "../components/WorkCard";
@@ -74,7 +75,11 @@ export default function LibraryPage() {
   };
 
   return (
-    <>
+    <section className="diary-page">
+      <div className="page-heading"><h1>Моя библиотека</h1>
+        <button className="btn" aria-expanded={showAddForm} onClick={() => { setShowAddForm(!showAddForm); setCreateError(""); }}>Добавить своё произведение</button>
+      </div>
+      <LibraryNav />
       <div className="search-row">
         <input
           className="search"
@@ -85,11 +90,6 @@ export default function LibraryPage() {
           onKeyDown={(e) => e.key === "Enter" && changeFilters({ ...filters, apply: filters.apply + 1 })}
         />
         <button className="btn" onClick={() => changeFilters({ ...filters, showFilters: !filters.showFilters })}>Фильтры</button>
-        <button className="btn" onClick={() => { setShowAddForm(!showAddForm); setCreateError(""); }}>+ Добавить</button>
-      </div>
-      <div className="row library-tools">
-        <Link className="btn ghost" to="/library/collections">Подборки</Link>
-        <Link className="btn ghost" to="/library/statistics">Статистика</Link>
         <button className="btn ghost" disabled={choosing} onClick={pickRandom}>Случайное из запланированного</button>
       </div>
 
@@ -110,20 +110,20 @@ export default function LibraryPage() {
 
       {showAddForm && (
         <div className="panel" style={{ marginBottom: 20 }}>
-          <h3 style={{ marginTop: 0 }}>Новое личное произведение</h3>
-          <div className="form-grid">
-            <input placeholder="Название" value={title} onChange={e => setTitle(e.target.value)} />
-            <select value={type} onChange={e => setType(e.target.value)}>
+          <h2>Новое личное произведение</h2>
+          <form className="form-grid private-create" onSubmit={e => { e.preventDefault(); createPrivate(); }}>
+            <label>Название<input autoFocus required maxLength={300} value={title} onChange={e => setTitle(e.target.value)} /></label>
+            <label>Тип<select value={type} onChange={e => setType(e.target.value)}>
               {Object.entries(TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-            </select>
-            <input placeholder="Автор / создатели" value={author} onChange={e => setAuthor(e.target.value)} />
-            <input type="number" placeholder="Год" value={year} onChange={e => setYear(e.target.value)} />
+            </select></label>
+            <label>Автор / создатели<input maxLength={1000} value={author} onChange={e => setAuthor(e.target.value)} /></label>
+            <label>Год<input type="number" min="1" max="9999" value={year} onChange={e => setYear(e.target.value)} /></label>
             <div className="row">
-              <button className="btn" onClick={createPrivate}>Создать</button>
-              <button className="btn ghost" onClick={() => setShowAddForm(false)}>Отмена</button>
+              <button className="btn" disabled={!title.trim()}>Создать</button>
+              <button className="btn ghost" type="button" onClick={() => setShowAddForm(false)}>Отмена</button>
             </div>
             {createError && <p role="alert">{createError}</p>}
-          </div>
+          </form>
         </div>
       )}
 
@@ -152,6 +152,6 @@ export default function LibraryPage() {
         </div>
         <PageControls offset={offset} total={library.data.total} onChange={setOffset} />
       </>}
-    </>
+    </section>
   );
 }

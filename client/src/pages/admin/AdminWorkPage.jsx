@@ -19,6 +19,7 @@ function WorkEditor({ initial }) {
   const [file, setFile] = useState(null);
   const [adaptation, setAdaptation] = useState(null);
   const [pending, setPending] = useState(false);
+  const [section, setSection] = useState("card");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -98,9 +99,13 @@ function WorkEditor({ initial }) {
     <section className="admin-page">
       <Link to="/admin">← Админка</Link>
       <h1>{work ? work.title : "Новое произведение"}</h1>
+      {work && <nav className="section-nav" aria-label="Разделы карточки">
+        {[["card", "Карточка"], ["cover", "Обложка"], ["adaptations", "Адаптации"]].map(([key, label]) =>
+          <button key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>)}
+      </nav>}
       {notice && <p role="status" className="admin-notice">{notice}</p>}
       {error && <p role="alert" className="admin-error">{error}</p>}
-      <section className="panel admin-panel">
+      <section hidden={section !== "card"} className="panel admin-panel">
         <h2>Карточка произведения</h2>
         <form id="catalog-work-form" className="admin-fields" onSubmit={save}>
           {input("title", "Название", { required: true, maxLength: 300 })}
@@ -161,7 +166,7 @@ function WorkEditor({ initial }) {
         </div>
       </section>
       {work && <>
-        <section className="panel admin-panel">
+        <section hidden={section !== "cover"} className="panel admin-panel">
           <h2>Обложка</h2>
           <div className="admin-cover">
             {work.cover_url && <img src={work.cover_url} alt={work.title} />}
@@ -175,7 +180,7 @@ function WorkEditor({ initial }) {
             </form>
           </div>
         </section>
-        <section className="panel admin-panel">
+        <section hidden={section !== "adaptations"} className="panel admin-panel">
           <h2>Адаптации</h2>
           {detail.adaptations.length === 0 ? <p className="muted">Связей пока нет.</p> : (
             <ul className="admin-list">

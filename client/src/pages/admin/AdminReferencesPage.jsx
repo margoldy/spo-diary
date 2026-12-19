@@ -7,6 +7,7 @@ import { useAuth } from "../../context/AuthContext";
 
 function References({ kind }) {
   const [query, setQuery] = useState("");
+  const [newName, setNewName] = useState("");
   const [applied, setApplied] = useState("");
   const [offset, setOffset] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -34,20 +35,20 @@ function References({ kind }) {
     setFailure("");
   }
 
-  async function save(event) {
+  async function save(event, row, value) {
     event.preventDefault();
     setSaving(true);
     setNotice("");
     setFailure("");
     try {
-      await api(`/admin/${kind}${editing ? `/${editing.id}` : ""}`, {
-        method: editing ? "PUT" : "POST",
-        body: JSON.stringify({ name: name.trim() }),
+      await api(`/admin/${kind}${row ? `/${row.id}` : ""}`, {
+        method: row ? "PUT" : "POST",
+        body: JSON.stringify({ name: value.trim() }),
       });
       setRevision(value => value + 1);
-      setNotice(editing ? "Название обновлено." : "Запись добавлена.");
-      setEditing(null);
-      setName("");
+      setNotice(row ? "Название обновлено." : "Запись добавлена.");
+      if (row) setEditing(null);
+      else setNewName("");
       if (genres) await refreshGenres();
     } catch (error) {
       setFailure(error.message);
@@ -58,12 +59,11 @@ function References({ kind }) {
 
   return (
     <div className="panel admin-panel">
-      <form className="admin-search" onSubmit={save}>
-        <label>{editing ? "Новое название" : genres ? "Новый жанр" : "Новый признак"}
-          <input required maxLength={100} value={name} onChange={event => setName(event.target.value)} />
+      <form className="admin-search" onSubmit={event => save(event, null, newName)}>
+        <label>{genres ? "Новый жанр" : "Новый признак"}
+          <input required maxLength={100} value={newName} onChange={event => setNewName(event.target.value)} />
         </label>
-        <button className="btn" disabled={saving || !name.trim()}>{editing ? "Сохранить" : "Добавить"}</button>
-        {editing && <button className="btn ghost" type="button" disabled={saving} onClick={() => edit(null)}>Отмена</button>}
+        <button className="btn" disabled={saving || !newName.trim()}>Добавить</button>
       </form>
       {notice && <p role="status">{notice}</p>}
       {(error || failure) && <p role="alert">{error || failure}</p>}
@@ -79,9 +79,13 @@ function References({ kind }) {
         <ul className="admin-list">
           {data.items.map(row => (
             <li key={row.id}>
-              <span>{row.name}</span>
+              {editing?.id === row.id ? <form className="admin-search rename-row" onSubmit={event => save(event, row, name)}>
+                <label>Новое название<input autoFocus required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
+                <button className="btn" disabled={saving || !name.trim()}>Сохранить</button>
+                <button className="btn ghost" type="button" disabled={saving} onClick={() => edit(null)}>Отмена</button>
+              </form> : <><span>{row.name}</span>
               <button className="btn ghost small" aria-label={`Переименовать «${row.name}»`}
-                disabled={saving} onClick={() => edit(row)}>Переименовать</button>
+                disabled={saving} onClick={() => edit(row)}>Переименовать</button></>}
             </li>
           ))}
         </ul>
