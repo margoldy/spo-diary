@@ -5,6 +5,7 @@ import useResource from "../api/useResource";
 import WorkCard from "../components/WorkCard";
 import FilterPanel from "../components/FilterPanel";
 import PageControls from "../components/PageControls";
+import MascotEmpty from "../components/MascotEmpty";
 import ProgressForm, { progressLabel } from "../components/ProgressForm";
 import { STATUS_LABELS, TYPE_LABELS } from "../constants/labels";
 
@@ -37,6 +38,7 @@ export default function LibraryPage() {
   if (applied.sortFilter) query.set("sort", applied.sortFilter);
   query.set("offset", offset);
   const library = useResource(`/me/library?${query}`, revision);
+  const hasFilters = applied.search || applied.statusFilter || categoryParams.size > 0;
 
   function changeFilters(next) {
     setFilters(next);
@@ -127,7 +129,12 @@ export default function LibraryPage() {
       {library.loading && <p role="status">Загрузка…</p>}
       {library.error && <p role="alert">{library.error}</p>}
       {library.data && <>
-        {library.data.total === 0 && <p className="muted">Произведений не найдено.</p>}
+        {library.data.total === 0 && (
+          <MascotEmpty mascot="library">
+            <p>{hasFilters ? "Произведений не найдено." : "В библиотеке пока пусто."}</p>
+            {!hasFilters && <Link className="btn ghost small" to="/catalog">Открыть каталог</Link>}
+          </MascotEmpty>
+        )}
         <div className="grid">
           {library.data.items.map(entry => (
             <div key={entry.id}>

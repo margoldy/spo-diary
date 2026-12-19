@@ -1,6 +1,5 @@
 import { NavLink, Outlet, useNavigate, Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import logo from "../../public/logo.jpg";
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -17,9 +16,9 @@ export default function Layout() {
     <>
       <header>
         {/* Блок логотипа */}
-        <Link to="/catalog" className="brand-link">
+        <Link to="/catalog" className="brand-link" aria-label="Shiba Diary">
           <div className="logo-link">
-            <img src={logo} alt="Logo" className="logo-img" />
+            <img src="/logo.jpg" alt="" className="logo-img" />
           </div>
           <span className="brand-title">SHIBA<br />DIARY</span>
         </Link>

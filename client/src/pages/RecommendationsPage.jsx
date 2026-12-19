@@ -5,6 +5,7 @@ import useBrowsePage from "../api/useBrowsePage";
 import WorkCard from "../components/WorkCard";
 import FilterPanel from "../components/FilterPanel";
 import PageControls, { PAGE_SIZE } from "../components/PageControls";
+import MascotEmpty from "../components/MascotEmpty";
 
 export default function RecommendationsPage() {
   const { data, error, loading, filters, setFilters, offset, setOffset, reload } = useBrowsePage("/me/recommendations");
@@ -51,7 +52,11 @@ export default function RecommendationsPage() {
       {data && <p className="muted" style={{ maxWidth: 720, margin: "0 auto 16px" }}>
         {data.mode === "personal" ? "Персональные рекомендации" : "Общая подборка"} ({data.total})
       </p>}
-      {data?.total === 0 && <p className="muted">Произведений не найдено.</p>}
+      {data?.total === 0 && (
+        <MascotEmpty mascot="recommendations">
+          <p>Произведений не найдено.</p>
+        </MascotEmpty>
+      )}
 
       <div className="grid">
         {data?.items.map(item => (

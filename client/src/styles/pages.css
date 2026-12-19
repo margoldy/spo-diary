@@ -1,13 +1,150 @@
-/* --- Авторизация --- */
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  min-height: 100svh;
+  align-content: center;
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  max-width: 1032px;
+  padding: clamp(24px, 6vw, 80px) 24px;
+}
+
+.auth-mascot {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 48% 52%, rgb(45 159 150 / 17%), transparent 68%);
+}
+
+.auth-mascot img {
+  display: block;
+  width: min(100%, 410px);
+  height: auto;
+}
+
 .auth-box {
-  max-width: 420px;
-  margin: 40px auto;
   background: var(--card);
-  border: 1.5px solid var(--border);
-  border-radius: 12px;
-  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: clamp(24px, 4vw, 42px);
+  overflow-wrap: anywhere;
+}
+
+.auth-box h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 40px);
+  line-height: 1.12;
+}
+
+.auth-brand {
+  margin: 0 0 16px;
+  color: var(--accent);
+  font-size: 15px;
+}
+
+.auth-help {
+  margin: 12px 0 24px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.auth-help strong { color: var(--text); }
+
+.auth-form,
+.auth-form label {
   display: grid;
   gap: 12px;
+}
+
+.auth-form label {
+  gap: 8px;
+  font-size: 14px;
+}
+
+.auth-form :is(input, .btn) {
+  min-height: 46px;
+  font-size: 16px;
+}
+
+.auth-form input { background: var(--bg); }
+
+.auth-form #auth-code {
+  letter-spacing: 0.22em;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-form :is(input, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.auth-back {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  justify-self: center;
+  padding: 8px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.auth-back:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.auth-error {
+  margin: 0;
+  color: #ffaea8;
+  font-size: 14px;
+}
+
+.auth-delivery-help {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.mascot-empty {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px 20px;
+  max-width: 720px;
+  margin: 18px auto;
+  padding: 10px 12px;
+}
+
+.mascot-empty img {
+  width: 124px;
+  height: 124px;
+  object-fit: contain;
+}
+
+.mascot-empty-text p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.mascot-empty-text .btn { margin-top: 10px; }
+
+@media (max-width: 680px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    max-width: 440px;
+    padding: 16px;
+  }
+
+  .auth-mascot img { width: clamp(116px, 27vh, 194px); }
+}
+
+@media (max-width: 420px) {
+  .mascot-empty-text { text-align: center; }
 }
 
 /* --- Страница произведения (Detail) --- */

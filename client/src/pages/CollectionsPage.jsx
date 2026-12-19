@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import useResource from "../api/useResource";
 import PageControls from "../components/PageControls";
+import MascotEmpty from "../components/MascotEmpty";
 
 export default function CollectionsPage() {
   const [offset, setOffset] = useState(0);
@@ -39,7 +40,11 @@ export default function CollectionsPage() {
       {(error || failure) && <p role="alert">{error || failure}</p>}
       {loading && <p role="status">Загрузка…</p>}
       {data && <>
-        {data.total === 0 && <p>У вас пока нет подборок.</p>}
+        {data.total === 0 && (
+          <MascotEmpty mascot="collections">
+            <p>У вас пока нет подборок.</p>
+          </MascotEmpty>
+        )}
         <ul className="collection-list">
           {data.items.map(collection => <li key={collection.id}>
             <Link to={`/library/collections/${collection.id}`}>{collection.name}</Link>
