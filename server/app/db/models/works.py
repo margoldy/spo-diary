@@ -45,6 +45,8 @@ class Work(WorkFields, Base):
         ),
     )
     group_id: Mapped[UUID | None] = mapped_column(ForeignKey("work_groups.id", ondelete="SET NULL"), index=True)
+    # старые миграции читают карточку до добавления колонки
+    catalog_edited: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false", deferred=True)
     genres: Mapped[list[Genre]] = relationship(secondary="work_genres", lazy="selectin", viewonly=True)
     tags: Mapped[list[Tag]] = relationship(secondary="work_tags", lazy="selectin", viewonly=True)
 

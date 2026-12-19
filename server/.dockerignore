@@ -12,6 +12,7 @@
 .mypy_cache
 .coverage
 app/covers/private
+app/covers/catalog-upload
 tests
 README.md
 dev.py

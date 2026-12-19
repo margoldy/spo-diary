@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import EmailStr, Field, field_validator
@@ -34,6 +34,7 @@ class UserUpdate(Schema):
 class UserResponse(UserUpdate):
     id: UUID
     email: str
+    role: Literal["user", "admin"]
 
 
 class LoginResponse(Schema):
