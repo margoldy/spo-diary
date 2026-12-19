@@ -8,14 +8,16 @@ export function AuthProvider({ children }) {
   const [genres, setGenres] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const refreshGenres = async () => {
+    const data = await api("/genres");
+    setGenres(data.items || []);
+  };
+
   const checkAuth = async () => {
     try {
       const userData = await api("/me");
+      if (genres.length === 0) await refreshGenres();
       setUser(userData);
-      if (genres.length === 0) {
-        const g = await api("/genres");
-        setGenres(g.items || []);
-      }
     } catch {
       setUser(null);
     } finally {
@@ -37,7 +39,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, genres, loading, checkAuth, logout }}>
+    <AuthContext.Provider value={{ user, genres, loading, checkAuth, logout, refreshGenres }}>
       {!loading && children}
     </AuthContext.Provider>
   );

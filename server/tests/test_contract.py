@@ -5,11 +5,11 @@ from pathlib import Path
 
 from pydantic import TypeAdapter
 
-from app.api import auth, collections, library, private_works, recommendations, users, works
+from app.api import admin, auth, collections, library, private_works, recommendations, users, works
 from app.main import app
 
 DOCUMENT = Path(__file__).resolve().parents[1] / "docs" / "API.md"
-MODULES = (auth, collections, library, private_works, recommendations, users, works)
+MODULES = (admin, auth, collections, library, private_works, recommendations, users, works)
 
 
 @unittest.skipUnless(DOCUMENT.is_file(), "docs/API.md отсутствует")

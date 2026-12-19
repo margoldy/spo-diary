@@ -9,6 +9,7 @@ __pycache__/
 .local/
 .coverage
 server/app/covers/private/
+server/app/covers/catalog-upload/
 
 # локальные настройки
 .env

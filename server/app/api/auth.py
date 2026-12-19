@@ -6,6 +6,7 @@ from app.core.security import ACCESS_TTL, REFRESH_TTL, create_token
 from app.db.session import get_db
 from app.schemas.auth import CodeResponse, LoginResponse, RequestCode, VerifyCode
 from app.services.auth import AuthService
+from app.services.presenters import profile
 
 router = APIRouter(prefix="/auth", tags=["Вход"])
 
@@ -34,7 +35,7 @@ def verify_code(body: VerifyCode, request: Request, response: Response, db: Sess
     )
     set_token_cookie(response, user.id, "access")
     set_token_cookie(response, user.id, "refresh")
-    return {"user": user, "is_new_user": is_new}
+    return {"user": profile(user), "is_new_user": is_new}
 
 
 @router.post("/refresh", status_code=204)

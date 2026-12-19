@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.core.config import APP_DIR, get_settings
 from app.core.errors import ApiError
-from app.db.models import PrivateWork
+from app.db.models import PrivateWork, Work
 from app.db.queries.library import LibraryQueries
 from app.db.queries.works import WorksQueries
 from app.services.presenters import cover_url
@@ -16,6 +16,7 @@ from app.services.presenters import cover_url
 logger = logging.getLogger(__name__)
 MAX_BYTES = 10_485_760
 CATALOG_DIR = APP_DIR / "covers" / "catalog"
+UPLOAD_DIRS = {"private": PrivateWork, "catalog-upload": Work}
 
 
 class CoversService:
@@ -24,12 +25,11 @@ class CoversService:
 
     @staticmethod
     def path(key):
-        if key.startswith("catalog/"):
+        folder, _, relative = key.partition("/")
+        if folder == "catalog":
             root = CATALOG_DIR.resolve()
-            relative = key.removeprefix("catalog/")
-        elif key.startswith("private/"):
-            root = (get_settings().storage_dir / "private").resolve()
-            relative = key.removeprefix("private/")
+        elif folder in UPLOAD_DIRS:
+            root = (get_settings().storage_dir / folder).resolve()
         else:
             raise ApiError(404, "COVER_NOT_FOUND", "Обложка не найдена")
         path = (root / relative).resolve()
@@ -39,14 +39,14 @@ class CoversService:
 
     @staticmethod
     def remove_file(key):
-        if key and key.startswith("private/"):
+        if key and key.partition("/")[0] in UPLOAD_DIRS:
             try:
                 CoversService.path(key).unlink(missing_ok=True)
             except OSError:
                 logger.warning("Не удалось удалить неиспользуемую обложку")
 
     @staticmethod
-    def save(data):
+    def save(data, *, folder="private"):
         if len(data) > MAX_BYTES:
             raise ApiError(413, "FILE_TOO_LARGE", "Файл больше 10 МиБ")
         try:
@@ -64,7 +64,7 @@ class CoversService:
                     source.load()
                     converted = ImageOps.exif_transpose(source).convert("RGB")
                     converted.thumbnail((800, 1200))
-                    key = f"private/{uuid4().hex}.webp"
+                    key = f"{folder}/{uuid4().hex}.webp"
                     path = CoversService.path(key)
                     path.parent.mkdir(parents=True, exist_ok=True)
                     converted.save(path, "WEBP", quality=80)
@@ -92,8 +92,17 @@ class CoversService:
     def replace(self, user_id, work_id, data=None):
         LibraryQueries(self.db).lock_user(user_id)
         work = WorksQueries(self.db).get_private(work_id, user_id)
+        return self.replace_file(work, data, "private")
+
+    def replace_catalog(self, work_id, data=None):
+        LibraryQueries(self.db).lock_catalog()
+        work = WorksQueries(self.db).get_work(work_id)
+        work.catalog_edited = True
+        return self.replace_file(work, data, "catalog-upload")
+
+    def replace_file(self, work, data, folder):
         old = work.cover
-        new = self.save(data) if data is not None else None
+        new = self.save(data, folder=folder) if data is not None else None
         try:
             work.cover = new
             self.db.commit()
@@ -105,14 +114,16 @@ class CoversService:
         return {"cover_url": cover_url(work)}
 
     def cleanup(self):
-        """удаляем личные обложки без привязки старше суток"""
+        """удаляем загруженные обложки без привязки старше суток"""
         import time
 
-        used = set(self.db.scalars(select(PrivateWork.cover).where(PrivateWork.cover.is_not(None))))
         root = get_settings().storage_dir.resolve()
-        private = root / "private"
-        if private.is_dir():
-            for path in private.rglob("*.webp"):
+        for folder, model in UPLOAD_DIRS.items():
+            directory = root / folder
+            if not directory.is_dir():
+                continue
+            used = set(self.db.scalars(select(model.cover).where(model.cover.is_not(None))))
+            for path in directory.rglob("*.webp"):
                 key = path.relative_to(root).as_posix()
                 if key not in used and path.stat().st_mtime < time.time() - 86400:
                     self.remove_file(key)

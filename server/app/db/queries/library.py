@@ -13,6 +13,9 @@ class LibraryQueries:
     def __init__(self, db: Session):
         self.db = db
 
+    def lock_catalog(self):
+        self.db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": CATALOG_LOCK})
+
     def lock_user(self, user_id):
         self.db.execute(text("SELECT pg_advisory_xact_lock_shared(:key)"), {"key": CATALOG_LOCK})
         user = self.db.scalar(

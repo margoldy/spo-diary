@@ -1,5 +1,6 @@
 from pathlib import PurePosixPath
 
+from app.core.config import get_settings
 from app.core.reference import TYPE_CODES
 
 
@@ -7,11 +8,17 @@ def reference(row):
     return {"id": row.id, "name": row.name}
 
 
+def profile(user):
+    return {"id": user.id, "name": user.name, "email": user.email, "role": get_settings().role_for_email(user.email)}
+
+
 def cover_url(work):
     if not work.cover:
         return None
     if hasattr(work, "user_id"):
         return f"/api/v1/me/private-works/{work.id}/cover?v={PurePosixPath(work.cover).stem}"
+    if work.cover.startswith("catalog-upload/"):
+        return f"/api/v1/works/{work.id}/cover?v={PurePosixPath(work.cover).stem}"
     return f"/api/v1/works/{work.id}/cover"
 
 

@@ -1,0 +1,119 @@
+.nav:has(.admin-nav) { flex-wrap: wrap; }
+
+.nav .admin-nav {
+  padding: 6px 12px;
+  color: #10201f;
+  border: 1px solid #10201f;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.nav .admin-nav.active { background: rgb(16 32 31 / 12%); }
+
+.admin-page { max-width: 860px; margin: 0 auto; }
+.admin-page a:not(.btn) { color: var(--accent); }
+.admin-page h1 { margin: 12px 0 20px; overflow-wrap: anywhere; }
+.admin-page h2 { margin: 0 0 16px; }
+.admin-page h3 { margin: 20px 0 10px; }
+.admin-panel { max-width: none; }
+
+.admin-heading,
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.admin-heading { justify-content: space-between; margin-bottom: 16px; }
+.admin-heading h1 { margin: 0; }
+.admin-reference-tabs { margin-bottom: 12px; }
+.admin-reference-search { margin-top: 20px; }
+
+.admin-search {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-search label { flex: 1 1 210px; min-width: 0; }
+.admin-search label,
+.admin-fields label { display: grid; gap: 6px; }
+.admin-search input[type="file"] { min-width: 0; }
+
+.admin-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.admin-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.admin-list small { display: block; color: var(--muted); margin-top: 5px; }
+
+.admin-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.admin-wide { grid-column: 1 / -1; }
+.admin-genres { margin-top: 16px; }
+.admin-genres summary { cursor: pointer; }
+.admin-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.admin-checks label,
+.admin-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.admin-checks input,
+.admin-check input {
+  width: auto;
+  accent-color: var(--accent);
+}
+
+.admin-form-footer { margin-top: 14px; }
+.admin-notice { color: var(--accent); }
+.admin-error { color: #ffaea8; }
+
+.admin-cover {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.admin-cover img {
+  width: 94px;
+  height: 134px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.admin-cover form { flex: 1 1 250px; min-width: 0; }
+
+@media (max-width: 520px) {
+  .admin-fields { grid-template-columns: minmax(0, 1fr); }
+  .admin-panel { padding: 14px; }
+  .admin-heading h1 { font-size: 23px; }
+}

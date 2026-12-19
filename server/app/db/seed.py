@@ -3,17 +3,17 @@ import json
 from pathlib import Path
 from uuid import UUID
 
-from sqlalchemy import delete, select, text
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.reference import GENRES, TYPE_IDS, TYPES
-from app.db.models import Genre, Library, Tag, Type, User, Work, WorkGenre, WorkGroup, WorkTag
-from app.db.queries.library import CATALOG_LOCK, LibraryQueries
+from app.db.models import Genre, Tag, Type, User, Work, WorkGenre, WorkGroup, WorkTag
+from app.db.queries.library import LibraryQueries
 from app.db.queries.preferences import PreferencesQueries
 from app.db.session import get_engine
+from app.services.catalog_scores import refresh_catalog_scores
 from app.services.covers import CoversService
-from app.services.library import LibraryService
 
 GENRE_NAMES = {name: UUID(key) for key, name in GENRES.items()}
 GENRE_MAP = {
@@ -31,12 +31,12 @@ GENRE_MAP = {
 AGE_RATINGS = {"0+", "6+", "12+", "16+", "18+", "G", "PG", "PG-13", "R", "R+", "R18+"}
 
 
-def upsert(db, model, values):
+def upsert(db, model, values, *, overwrite=True):
     statement = insert(model).values(**values)
     updates = {key: getattr(statement.excluded, key) for key in values if key != "id"}
     statement = (
         statement.on_conflict_do_update(index_elements=["id"], set_=updates)
-        if updates
+        if updates and overwrite
         else statement.on_conflict_do_nothing()
     )
     db.execute(statement)
@@ -46,9 +46,9 @@ def seed_references(db):
     for code, name in TYPES.items():
         upsert(db, Type, {"id": TYPE_IDS[code], "name": name})
     for key, name in GENRES.items():
-        upsert(db, Genre, {"id": UUID(key), "name": name})
+        upsert(db, Genre, {"id": UUID(key), "name": name}, overwrite=False)
     for row in json.loads(Path(__file__).with_name("tags.json").read_text("utf-8")):
-        upsert(db, Tag, {"id": UUID(row["id"]), "name": row["name"]})
+        upsert(db, Tag, {"id": UUID(row["id"]), "name": row["name"]}, overwrite=False)
 
 
 def creators(row):
@@ -72,18 +72,21 @@ def creators(row):
 def import_catalog(db, path):
     data = json.loads(path.read_text("utf-8"))
     for row in data.get("tags", []):
-        upsert(db, Tag, {"id": UUID(row["id"]), "name": row["name"]})
+        upsert(db, Tag, {"id": UUID(row["id"]), "name": row["name"]}, overwrite=False)
     for row in data.get("work_groups", []):
         upsert(db, WorkGroup, {"id": UUID(row["id"])})
     changed = set()
+    edited = set(db.scalars(select(Work.id).where(Work.catalog_edited)))
     for row in data["works"]:
         work_id = UUID(row["id"])
+        if work_id in edited:
+            continue
+        work = db.get(Work, work_id)
         tag_ids = {UUID(value) for value in row.get("tag_ids", [])}
         main_ids = {UUID(value) for value in row.get("main_tag_ids", row.get("tag_ids", []))}
         if not main_ids.issubset(tag_ids) or (tag_ids and not main_ids):
             raise ValueError("Основные признаки должны быть непустой частью тегов произведения")
         old_tags = dict(db.execute(select(WorkTag.tag_id, WorkTag.is_main).where(WorkTag.work_id == work_id)).all())
-        work = db.get(Work, work_id)
         if work is None or work.type_id != TYPE_IDS[row["type"]] or old_tags != {tag: tag in main_ids for tag in tag_ids}:
             changed.add(work_id)
         genre_ids = set()
@@ -121,25 +124,13 @@ def import_catalog(db, path):
         if work_id in changed:
             db.execute(delete(WorkTag).where(WorkTag.work_id == work_id))
             db.add_all([WorkTag(work_id=work_id, tag_id=value, is_main=value in main_ids) for value in tag_ids])
-    db.flush()
-    db.expire_all()
-    preferences = PreferencesQueries(db)
-    library = LibraryService(db)
-    for user_id in db.scalars(select(User.id).order_by(User.id)):
-        LibraryQueries(db).lock_user(user_id)
-        entries = db.scalars(select(Library).where(Library.user_id == user_id, Library.work_id.in_(changed))).all()
-        for entry in entries:
-            concrete = any(signal.source in ("review", "manual") for signal in entry.signals)
-            if not concrete and entry.analysis in (None, "done"):
-                preferences.replace_signals(entry, library.rating_signals(entry))
-        if changed:
-            preferences.rescore(user_id)
+    refresh_catalog_scores(db, changed)
     return len(data["works"])
 
 
 def load(catalog=None):
     with Session(get_engine()) as db:
-        db.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": CATALOG_LOCK})
+        LibraryQueries(db).lock_catalog()
         seed_references(db)
         count = import_catalog(db, catalog.resolve()) if catalog else 0
         if not catalog:

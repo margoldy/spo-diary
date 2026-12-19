@@ -4,7 +4,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
-from app.api import auth, collections, library, private_works, recommendations, users, works
+from app.api import admin, auth, collections, library, private_works, recommendations, users, works
 from app.core.config import get_settings
 from app.core.errors import ApiError, api_error_handler, error_response, validation_error_handler
 
@@ -89,5 +89,6 @@ for router in (
     private_works.router,
     recommendations.router,
     collections.router,
+    admin.router,
 ):
     app.include_router(router, prefix="/api/v1", max_body_size=11 * 1024 * 1024)

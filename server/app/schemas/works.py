@@ -7,17 +7,20 @@ from app.schemas.common import AgeRating, Page, Reference, Schema, WorkType, Yea
 from app.schemas.library import EntryResponse, FeedbackCreate, LibraryBrief
 
 
-class PrivateCreate(Schema):
+class WorkInput(Schema):
     title: str = Field(min_length=1, max_length=300)
     type: WorkType
     description: Annotated[Annotated[str, Field(max_length=10000)] | None, BeforeValidator(trim_nullable)] = None
     author: Annotated[Annotated[str, Field(max_length=1000)] | None, BeforeValidator(trim_nullable)] = None
     year: Year | None = None
     country: Annotated[Annotated[str, Field(max_length=100)] | None, BeforeValidator(trim_nullable)] = None
-    age_rating: AgeRating | None = None
     genre_ids: list[UUID] = Field(default_factory=list, max_length=26)
-    entry: FeedbackCreate = Field(default_factory=FeedbackCreate)
     _unique = field_validator("genre_ids")(unique)
+
+
+class PrivateCreate(WorkInput):
+    age_rating: AgeRating | None = None
+    entry: FeedbackCreate = Field(default_factory=FeedbackCreate)
 
 
 class PrivateUpdate(Schema):

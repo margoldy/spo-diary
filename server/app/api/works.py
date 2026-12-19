@@ -45,7 +45,7 @@ def work(id: UUID, user: User = Depends(get_current_user), db: Session = Depends
 
 
 @router.get("/works/{id}/cover", response_class=Response)
-def cover(id: UUID, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def cover(id: UUID, v: str | None = None, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return Response(
         CoversService(db).get(user.id, id), media_type="image/webp", headers={"Cache-Control": "private, no-store"}
     )

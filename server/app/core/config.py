@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     db_password: SecretStr = SecretStr("")
     db_name: str = Field(default="spo_diary_db", min_length=1)
     jwt_secret: SecretStr = Field(min_length=32)
+    admin_emails: str = ""
     allowed_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:8000"]
     cookie_secure: bool = True
     storage_dir: Path = APP_DIR / "covers"
@@ -30,6 +31,10 @@ class Settings(BaseSettings):
     yandex_api_key: SecretStr = SecretStr("")
     yandex_model_uri: str = ""
     model_timeout: float = 60
+
+    def role_for_email(self, email):
+        admins = {address.strip().lower() for address in self.admin_emails.split(",") if address.strip()}
+        return "admin" if email.lower() in admins else "user"
 
     @property
     def database_url(self):

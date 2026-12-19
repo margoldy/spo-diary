@@ -35,6 +35,7 @@ export default function Layout() {
           <NavLink to="/recommendations" className={({ isActive }) => isActive ? "active" : ""}>
             <button>Рекомендации</button>
           </NavLink>
+          {user?.role === "admin" && <NavLink className="admin-nav" to="/admin">Админка</NavLink>}
         </div>
 
         {/* Профиль */}
