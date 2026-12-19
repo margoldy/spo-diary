@@ -1,5 +1,5 @@
 from sqlalchemy import exists, func, or_, select, text
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.core.errors import ApiError
 from app.core.reference import TYPE_IDS
@@ -40,6 +40,7 @@ class LibraryQueries:
         type_id = func.coalesce(Work.type_id, PrivateWork.type_id)
         query = (
             select(Library)
+            .options(selectinload(Library.progress))
             .outerjoin(Work, Work.id == Library.work_id)
             .outerjoin(PrivateWork, (PrivateWork.id == Library.private_id) & (PrivateWork.user_id == Library.user_id))
             .where(Library.user_id == user_id)

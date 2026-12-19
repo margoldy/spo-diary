@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api/client";
 import { useAuth } from "../context/AuthContext";
 
@@ -10,6 +10,7 @@ export default function AuthPage() {
   const [msg, setMsg] = useState("");
   const { checkAuth } = useAuth();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
 
   const requestCode = async () => {
     try {
@@ -31,7 +32,7 @@ export default function AuthPage() {
         body: JSON.stringify({ code_id: codeId, code }),
       });
       await checkAuth();
-      navigate("/catalog");
+      navigate(pathname.startsWith("/shared/collections/") ? pathname + search : "/catalog", { replace: true });
     } catch (e) {
       setMsg(e.message);
     }

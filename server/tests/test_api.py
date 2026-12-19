@@ -271,7 +271,7 @@ class ApiTests(ApiFixture):
         with Session(get_engine()) as db:
             job = AnalysisService(db).claim()
         _, tags, evidence = ReviewModel.prepare(job["texts"], job["tags"])
-        tag = next(i for i, row in enumerate(tags, 1) if row["id"] == str(self.tags[0]))
+        tag = next(row["name"] for row in tags if row["id"] == str(self.tags[0]))
         observations = [
             {"tag": tag, "evidence": 1, "sentiment": "positive"},
             {"tag": tag, "evidence": 2, "sentiment": "negative"},

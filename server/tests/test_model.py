@@ -50,15 +50,15 @@ class ModelTests(unittest.TestCase):
         for item in evidence:
             self.assertIn(item["text"], texts[item["field"]])
         self.assertNotIn(self.tags[0]["id"], str(messages))
-        content = json.dumps({"observations": [{"tag": 2, "evidence": 4, "sentiment": "negative"}]})
+        content = json.dumps({"observations": [{"tag": "Тег Б", "evidence": 4, "sentiment": "negative"}]})
         rows = ReviewModel.normalize(content, texts, tags, evidence)
         self.assertEqual(rows, [{"tag_id": UUID(int=2), "value": -1, "quote": "Не нравится?", "source": "review"}])
 
     def test_mixed_and_repeated_observations_count_once(self):
         texts = {"liked": "Тег А понравился.", "disliked": "Тег А раздражает."}
         _, tags, evidence = ReviewModel.prepare(texts, self.tags)
-        positive = {"tag": 1, "evidence": 1, "sentiment": "positive"}
-        negative = {"tag": 1, "evidence": 2, "sentiment": "negative"}
+        positive = {"tag": "Тег А", "evidence": 1, "sentiment": "positive"}
+        negative = {"tag": "Тег А", "evidence": 2, "sentiment": "negative"}
         for observations, expected in [
             ([positive, positive], 1),
             ([{**positive, "sentiment": "mixed"}], 0),
@@ -78,7 +78,7 @@ class ModelTests(unittest.TestCase):
             "Ну там в общем норм люди что-то ходят атмосфера есть",
             "1984 очень атмосферная",
         ):
-            for tag in (1, 2):
+            for tag in ("Уютная атмосфера", "Мрачная атмосфера"):
                 texts = {"liked": text}
                 _, ordered, evidence = ReviewModel.prepare(texts, tags)
                 content = json.dumps({"observations": [dict(tag=tag, evidence=1, sentiment="positive")]})
@@ -93,7 +93,7 @@ class ModelTests(unittest.TestCase):
         ):
             texts = {"liked": text}
             _, ordered, evidence = ReviewModel.prepare(texts, tags)
-            content = json.dumps({"observations": [dict(tag=tag, evidence=1, sentiment="positive")]})
+            content = json.dumps({"observations": [dict(tag=tags[tag - 1]["name"], evidence=1, sentiment="positive")]})
             self.assertEqual(len(ReviewModel.normalize(content, texts, ordered, evidence)), 1)
 
     def test_slang_reactions_do_not_invent_features_or_call_provider(self):
@@ -114,6 +114,77 @@ class ModelTests(unittest.TestCase):
                 self.assertTrue(general_reaction(text))
                 self.assertEqual(ReviewModel().analyze({"comment": text}, self.tags), [])
                 client.assert_not_called()
+
+    def test_soundtrack_does_not_count_as_music_in_the_story(self):
+        tags = [{"id": str(UUID(int=1)), "name": "Музыка и выступления"}]
+        content = json.dumps(
+            {"observations": [{"tag": "Музыка и выступления", "evidence": 1, "sentiment": "positive"}]}
+        )
+        texts = {"comment": "Саундтрек мне не зашёл, а как герои репетировали и выступали, понравилось."}
+        _, ordered, evidence = ReviewModel.prepare(texts, tags)
+        self.assertEqual(len(ReviewModel.normalize(content, texts, ordered, evidence)), 1)
+
+    def test_presentation_and_facts_without_opinion_stay_local(self):
+        samples = [
+            {"liked": "Опенинг разнос, OST имба, артстайл база.", "disliked": "Фансервис кринж."},
+            {
+                "comment": "Главный герой умный, но любовного треугольника нет. Это факты, своего отношения к ним не знаю."
+            },
+        ]
+        for texts in samples:
+            with self.subTest(texts=texts), patch("app.core.model.httpx.Client") as client:
+                self.assertEqual(ReviewModel().analyze(texts, self.tags), [])
+                client.assert_not_called()
+        texts = {"comment": "Это факты, но умный герой мне понравился."}
+        _, _, evidence = ReviewModel.prepare(texts, self.tags)
+        self.assertEqual(evidence, [{"field": "comment", "text": texts["comment"]}])
+
+    def test_explicit_mood_opinion_after_plot_summary_is_kept(self):
+        comment = "Это факты: там просто больничная палата. Открытый финал мне не по душе."
+        _, _, evidence = ReviewModel.prepare({"comment": comment}, self.tags)
+        self.assertIn({"field": "comment", "text": "Открытый финал мне не по душе."}, evidence)
+
+    def test_explicitly_unrated_comment_does_not_inherit_the_liked_heading(self):
+        texts = {
+            "liked": "Понравились несколько точек зрения.",
+            "comment": "В главе есть путешествия во времени. Это просто описание, без оценки.",
+        }
+        _, _, evidence = ReviewModel.prepare(texts, self.tags)
+        self.assertEqual(evidence, [{"field": "liked", "text": texts["liked"]}])
+
+    def test_third_party_praise_does_not_become_a_mixed_opinion(self):
+        text = "Мой друг в восторге от магии с правилами. Я к ней равнодушна."
+        texts = {"comment": text}
+        _, ordered, evidence = ReviewModel.prepare(texts, self.tags)
+        content = json.dumps(
+            {"observations": [{"tag": "Тег А", "evidence": index, "sentiment": "mixed"} for index in (1, 2)]}
+        )
+        self.assertEqual(ReviewModel.normalize(content, texts, ordered, evidence), [])
+
+    def test_explicit_plot_facts_are_not_personal_feedback(self):
+        cases = [
+            ("Это факты: взрослый герой меняет работу.", 0),
+            ("Это факты: я оценил его обычную работу, но к концу она стала надоедать.", 1),
+        ]
+        for text, count in cases:
+            for sentiment in ("positive", "negative", "mixed"):
+                with self.subTest(text=text, sentiment=sentiment):
+                    texts = {"comment": text}
+                    _, ordered, evidence = ReviewModel.prepare(texts, self.tags)
+                    content = json.dumps({"observations": [{"tag": "Тег А", "evidence": 1, "sentiment": sentiment}]})
+                    self.assertEqual(len(ReviewModel.normalize(content, texts, ordered, evidence)), count)
+
+    def test_absence_does_not_contribute_a_sentiment(self):
+        tags = [{"id": str(UUID(int=1)), "name": "Расследование тайны"}]
+        content = json.dumps({"observations": [{"tag": "Расследование тайны", "evidence": 1, "sentiment": "negative"}]})
+        for text, expected in (
+            ("Жаль, что в книге не было расследования тайны.", 0),
+            ("Не было ничего хуже этого расследования.", 1),
+        ):
+            with self.subTest(text=text):
+                texts = {"disliked": text}
+                _, ordered, evidence = ReviewModel.prepare(texts, tags)
+                self.assertEqual(len(ReviewModel.normalize(content, texts, ordered, evidence)), expected)
 
     def test_concrete_features_are_not_filtered_as_slang(self):
         for text in (
@@ -137,23 +208,23 @@ class ModelTests(unittest.TestCase):
             messages, tags, evidence = ReviewModel.prepare(texts, self.tags)
             self.assertEqual(evidence, [{"field": "comment", "text": texts["comment"]}])
             self.assertIn("Это имба!", messages[1]["content"])
-            content = json.dumps({"observations": [dict(tag=1, evidence=1, sentiment="positive")]})
+            content = json.dumps({"observations": [dict(tag="Тег А", evidence=1, sentiment="positive")]})
             self.assertEqual(ReviewModel.normalize(content, texts, tags, evidence)[0]["quote"], texts["comment"])
 
     def test_general_reaction_alone_cannot_confirm_a_tag(self):
         texts = {"liked": "Умный герой", "disliked": "Кринж"}
         _, tags, evidence = ReviewModel.prepare(texts, self.tags)
         self.assertEqual(len(evidence), 2)
-        content = json.dumps({"observations": [dict(tag=1, evidence=2, sentiment="negative")]})
+        content = json.dumps({"observations": [dict(tag="Тег А", evidence=2, sentiment="negative")]})
         self.assertEqual(ReviewModel.normalize(content, texts, tags, evidence), [])
 
     def test_invalid_observations_are_not_applied(self):
         texts = {"comment": "Текст."}
         _, tags, evidence = ReviewModel.prepare(texts, self.tags)
-        valid = {"tag": 1, "evidence": 1, "sentiment": "positive"}
+        valid = {"tag": "Тег А", "evidence": 1, "sentiment": "positive"}
         invalid = [
             {**valid, "tag": 0},
-            {**valid, "tag": 3},
+            {**valid, "tag": "Неизвестный тег"},
             {**valid, "tag": "1"},
             {**valid, "tag": True},
             {**valid, "evidence": 0},
@@ -202,7 +273,7 @@ class ModelTests(unittest.TestCase):
                             "message": {
                                 "content": json.dumps(
                                     {
-                                        "observations": [{"tag": 1, "evidence": 1, "sentiment": "positive"}],
+                                        "observations": [{"tag": "Тег А", "evidence": 1, "sentiment": "positive"}],
                                     }
                                 )
                             },

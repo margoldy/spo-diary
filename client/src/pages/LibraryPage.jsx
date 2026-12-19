@@ -1,15 +1,24 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { api } from "../api/client";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { api, workPath } from "../api/client";
+import useResource from "../api/useResource";
 import WorkCard from "../components/WorkCard";
 import FilterPanel from "../components/FilterPanel";
+import PageControls from "../components/PageControls";
+import ProgressForm, { progressLabel } from "../components/ProgressForm";
 import { STATUS_LABELS, TYPE_LABELS } from "../constants/labels";
 
 export default function LibraryPage() {
-  const [entries, setEntries] = useState([]);
   const [filters, setFilters] = useState({
     search: "", typeFilter: "", genreFilter: "", statusFilter: "", sortFilter: "", showFilters: false, apply: 0
   });
+  const [applied, setApplied] = useState(filters);
+  const [offset, setOffset] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const [progressEntry, setProgressEntry] = useState(null);
+  const [random, setRandom] = useState(undefined);
+  const [choosing, setChoosing] = useState(false);
+  const [randomError, setRandomError] = useState("");
   const [showAddForm, setShowAddForm] = useState(false);
   
   // Стейт для формы
@@ -19,22 +28,35 @@ export default function LibraryPage() {
   const [year, setYear] = useState("");
   
   const navigate = useNavigate();
+  const categoryParams = new URLSearchParams();
+  if (applied.typeFilter) categoryParams.set("types", applied.typeFilter);
+  if (applied.genreFilter) categoryParams.set("genre_ids", applied.genreFilter);
+  const query = new URLSearchParams(categoryParams);
+  if (applied.search) query.set("q", applied.search);
+  if (applied.statusFilter) query.set("statuses", applied.statusFilter);
+  if (applied.sortFilter) query.set("sort", applied.sortFilter);
+  query.set("offset", offset);
+  const library = useResource(`/me/library?${query}`, revision);
 
-  const loadLibrary = async () => {
+  function changeFilters(next) {
+    setFilters(next);
+    if (next.apply !== filters.apply) {
+      setApplied(next);
+      setOffset(0);
+    }
+  }
+
+  async function pickRandom() {
+    setChoosing(true);
+    setRandomError("");
     try {
-      const params = new URLSearchParams();
-      if (filters.search) params.set("q", filters.search);
-      if (filters.typeFilter) params.append("types", filters.typeFilter);
-      if (filters.genreFilter) params.append("genre_ids", filters.genreFilter);
-      if (filters.statusFilter) params.append("statuses", filters.statusFilter);
-      if (filters.sortFilter) params.set("sort", filters.sortFilter);
-
-      const data = await api(`/me/library?${params.toString()}`);
-      setEntries(data.items || []);
-    } catch (e) { console.error(e); }
-  };
-
-  useEffect(() => { loadLibrary(); }, [filters.apply]);
+      setRandom(await api(`/me/library/random?${categoryParams}`));
+    } catch (error) {
+      setRandomError(error.message);
+    } finally {
+      setChoosing(false);
+    }
+  }
 
   const createPrivate = async () => {
     try {
@@ -44,7 +66,8 @@ export default function LibraryPage() {
       });
       setShowAddForm(false);
       setTitle(""); setAuthor(""); setYear("");
-      loadLibrary();
+      setOffset(0);
+      setRevision(value => value + 1);
     } catch (e) { alert(e.message); }
   };
 
@@ -56,13 +79,32 @@ export default function LibraryPage() {
           placeholder="Поиск в библиотеке..."
           value={filters.search}
           onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-          onKeyDown={(e) => e.key === "Enter" && setFilters({ ...filters, apply: Date.now() })}
+          aria-label="Поиск в библиотеке"
+          onKeyDown={(e) => e.key === "Enter" && changeFilters({ ...filters, apply: filters.apply + 1 })}
         />
-        <button className="btn" onClick={() => setFilters({ ...filters, showFilters: !filters.showFilters })}>Фильтры</button>
+        <button className="btn" onClick={() => changeFilters({ ...filters, showFilters: !filters.showFilters })}>Фильтры</button>
         <button className="btn" onClick={() => setShowAddForm(!showAddForm)}>+ Добавить</button>
       </div>
-      
-      {filters.showFilters && <FilterPanel mode="library" filters={filters} setFilters={setFilters} />}
+      <div className="row library-tools">
+        <Link className="btn ghost" to="/library/collections">Подборки</Link>
+        <Link className="btn ghost" to="/library/statistics">Статистика</Link>
+        <button className="btn ghost" disabled={choosing} onClick={pickRandom}>Случайное из запланированного</button>
+      </div>
+
+      {filters.showFilters && <FilterPanel mode="library" filters={filters} setFilters={changeFilters} />}
+
+      {(random !== undefined || randomError) && (
+        <section className="panel" aria-label="Случайное произведение">
+          <div className="row">
+            <h2>Случайное из запланированного</h2>
+            <button className="btn ghost small" onClick={() => { setRandom(undefined); setRandomError(""); }}>Закрыть</button>
+          </div>
+          {randomError && <p role="alert">{randomError}</p>}
+          {random && <WorkCard work={random.work} onOpen={() => navigate(workPath(random.work))} />}
+          {random === null && <p role="status">В запланированном нет произведений с такими фильтрами.</p>}
+          <button className="btn ghost small" disabled={choosing} onClick={pickRandom}>Выбрать ещё раз</button>
+        </section>
+      )}
 
       {showAddForm && (
         <div className="panel" style={{ marginBottom: 20 }}>
@@ -82,16 +124,31 @@ export default function LibraryPage() {
         </div>
       )}
 
-      <div className="grid">
-        {entries.map(entry => (
-          <WorkCard
-            key={entry.id}
-            work={entry.work}
-            badgeText={STATUS_LABELS[entry.status] || entry.status}
-            onOpen={() => navigate(entry.work.scope === "private" ? `/private/${entry.work.id}` : `/work/${entry.work.id}`)}
-          />
-        ))}
-      </div>
+      {library.loading && <p role="status">Загрузка…</p>}
+      {library.error && <p role="alert">{library.error}</p>}
+      {library.data && <>
+        {library.data.total === 0 && <p className="muted">Произведений не найдено.</p>}
+        <div className="grid">
+          {library.data.items.map(entry => (
+            <div key={entry.id}>
+              <WorkCard
+                work={entry.work}
+                badgeText={STATUS_LABELS[entry.status]}
+                onOpen={() => navigate(workPath(entry.work))}
+                actionHtml={<button className="btn ghost small" aria-expanded={progressEntry === entry.id}
+                  onClick={() => setProgressEntry(progressEntry === entry.id ? null : entry.id)}>
+                  {progressLabel(entry.progress)}
+                </button>}
+              />
+              {progressEntry === entry.id && <ProgressForm entry={entry} onSaved={() => {
+                setProgressEntry(null);
+                setRevision(value => value + 1);
+              }} />}
+            </div>
+          ))}
+        </div>
+        <PageControls offset={offset} total={library.data.total} onChange={setOffset} />
+      </>}
     </>
   );
 }
