@@ -10,10 +10,19 @@ export default function WorkCard({ work, badgeText, reasonText, actionHtml, onOp
       {cov ? <img className="cover" src={cov} alt={work.title} /> : <div className="cover"></div>}
       <div className="card-body">
         <div>
-          <h3 className="card-title">{onOpen ? <button className="card-title-link" onClick={event => {
-            event.stopPropagation();
-            onOpen();
-          }}>{work.title}</button> : work.title}</h3>
+          <h3 className="card-title">
+            {onOpen ? (
+              <button
+                className="card-title-link"
+                onClick={event => {
+                  event.stopPropagation();
+                  onOpen();
+                }}
+              >
+                {work.title}
+              </button>
+            ) : work.title}
+          </h3>
           {reasonText && <div className="muted" style={{ marginBottom: 6, color: "var(--accent)" }}>{reasonText}</div>}
           <div className="meta">
             <span>Тип:</span><span>{TYPE_LABELS[work.type] || work.type}</span>
@@ -24,6 +33,7 @@ export default function WorkCard({ work, badgeText, reasonText, actionHtml, onOp
         </div>
         <div className="card-footer">
           {badgeText && <span className="badge">{badgeText}</span>}
+          {actionHtml && <span className="card-action" onClick={e => e.stopPropagation()}>{actionHtml}</span>}
         </div>
       </div>
     </div>

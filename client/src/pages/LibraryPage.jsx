@@ -138,10 +138,6 @@ export default function LibraryPage() {
                 work={entry.work}
                 badgeText={STATUS_LABELS[entry.status]}
                 onOpen={() => navigate(workPath(entry.work))}
-                actionHtml={<button className="btn ghost small" aria-expanded={progressEntry === entry.id}
-                  onClick={() => setProgressEntry(progressEntry === entry.id ? null : entry.id)}>
-                  {progressLabel(entry.progress)}
-                </button>}
               />
               {progressEntry === entry.id && <ProgressForm entry={entry} onSaved={() => {
                 setProgressEntry(null);
